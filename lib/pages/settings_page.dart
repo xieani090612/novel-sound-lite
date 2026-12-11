@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../lite/lite_features.dart';
 import '../services/app_theme.dart';
 import '../services/app_theme_style.dart';
 import '../services/audio_preferences.dart';
@@ -169,15 +170,16 @@ class _SettingsPageState extends State<SettingsPage> {
               MaterialPageRoute(builder: (_) => const TextReplacementPage()),
             ),
           ),
-          SettingsItem(
-            icon: LucideIcons.sparkles,
-            title: 'AI 阅读优化',
-            subtitle: '校对、反馈保护、预校对与预算',
-            onTap: (context, _) => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AiSettingsPage()),
+          if (Lite.aiEnabled)
+            SettingsItem(
+              icon: LucideIcons.sparkles,
+              title: 'AI 阅读优化',
+              subtitle: '校对、反馈保护、预校对与预算',
+              onTap: (context, _) => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AiSettingsPage()),
+              ),
             ),
-          ),
         ],
       ),
       SettingsCategory(
@@ -219,7 +221,7 @@ class _SettingsPageState extends State<SettingsPage> {
         subtitle: '短剧功能、振动与桌面快捷键',
         group: SettingsCategoryGroup.experience,
         items: [
-          _dramaFeatureItem(),
+          if (Lite.dramaEnabled) _dramaFeatureItem(),
           if (HapticPreferences.supported) _hapticsItem(),
           if (isMediaDesktop)
             SettingsItem(
@@ -305,23 +307,24 @@ class _SettingsPageState extends State<SettingsPage> {
           _clearHistItem(),
         ],
       ),
-      SettingsCategory(
-        icon: Icons.sync,
-        title: '同步设置',
-        subtitle: '多端同步',
-        group: SettingsCategoryGroup.dataAndNetwork,
-        items: [
-          SettingsItem(
-            icon: Icons.sync,
-            title: '多端同步',
-            subtitle: '仅同步番茄收藏、阅读播放记录和已看剧集',
-            onTap: (context, _) => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const MultiDeviceSyncPage()),
+      if (Lite.syncEnabled)
+        SettingsCategory(
+          icon: Icons.sync,
+          title: '同步设置',
+          subtitle: '多端同步',
+          group: SettingsCategoryGroup.dataAndNetwork,
+          items: [
+            SettingsItem(
+              icon: Icons.sync,
+              title: '多端同步',
+              subtitle: '仅同步番茄收藏、阅读播放记录和已看剧集',
+              onTap: (context, _) => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MultiDeviceSyncPage()),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       SettingsCategory(
         icon: SettingsCategoryIcons.service,
         title: '网络设置',
@@ -357,14 +360,15 @@ class _SettingsPageState extends State<SettingsPage> {
         pageBuilder: (_) => const CoreLibraryPage(),
         items: const [],
       ),
-      SettingsCategory(
-        icon: CupertinoIcons.cube_box,
-        title: '书源插件',
-        subtitle: '导入、启用或卸载本地 ZIP 书源插件',
-        group: SettingsCategoryGroup.system,
-        pageBuilder: (_) => const PluginManagerPage(),
-        items: const [],
-      ),
+      if (Lite.pluginsEnabled)
+        SettingsCategory(
+          icon: CupertinoIcons.cube_box,
+          title: '书源插件',
+          subtitle: '导入、启用或卸载本地 ZIP 书源插件',
+          group: SettingsCategoryGroup.system,
+          pageBuilder: (_) => const PluginManagerPage(),
+          items: const [],
+        ),
       SettingsCategory(
         icon: SettingsCategoryIcons.about,
         title: '关于',

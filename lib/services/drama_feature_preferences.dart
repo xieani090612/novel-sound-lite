@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../lite/lite_features.dart';
+
 class DramaFeaturePreferences {
   DramaFeaturePreferences._();
 
@@ -18,10 +20,16 @@ class DramaFeaturePreferences {
   final ValueNotifier<bool> enabled = ValueNotifier(true);
 
   void load(SharedPreferences preferences) {
+    // 精简版不含短剧：始终按「关闭」处理，忽略历史保存值，也不再写回。
+    if (!Lite.dramaEnabled) {
+      enabled.value = false;
+      return;
+    }
     enabled.value = preferences.get(_key) != false;
   }
 
   Future<void> setEnabled(bool value) async {
+    if (!Lite.dramaEnabled) return;
     final preferences = await SharedPreferences.getInstance();
     if (!await preferences.setBool(_key, value)) {
       throw StateError('Could not save short drama preference');

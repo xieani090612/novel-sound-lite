@@ -1,3 +1,4 @@
+import '../lite/lite_features.dart';
 import '../services/drama_feature_preferences.dart';
 import '../widgets/tablet_layout.dart';
 import '../widgets/desktop_chapter_sidebar.dart';
@@ -691,7 +692,8 @@ class _DetailPageState extends State<DetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!DramaFeaturePreferences.allowsKind(widget.item.kind)) {
+    if (!DramaFeaturePreferences.allowsKind(widget.item.kind) ||
+        !Lite.allowsKind(widget.item.kind)) {
       return Scaffold(
         appBar: AppBar(),
         body: const Center(child: Text('短剧功能已关闭')),
@@ -2537,7 +2539,9 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Future<void> _openChapter(Chapter chapter, {bool replace = false}) async {
-    if (!DramaFeaturePreferences.allowsKind(widget.item.kind)) return;
+    if (!DramaFeaturePreferences.allowsKind(widget.item.kind) ||
+        !Lite.allowsKind(widget.item.kind))
+      return;
     // An explicit chapter selection supersedes any pending resume lookup.
     ++_openGeneration;
     ++_historyGeneration;

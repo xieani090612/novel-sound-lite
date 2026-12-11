@@ -12,6 +12,7 @@ import '../models/media_item.dart';
 import '../models/media_id.dart';
 import '../models/search_discovery.dart';
 import '../services/api_client.dart';
+import '../lite/lite_features.dart';
 import '../services/drama_feature_preferences.dart';
 import '../services/app_theme_style.dart';
 import '../services/backend_transport.dart';
@@ -210,7 +211,9 @@ class _SearchPageState extends State<SearchPage> {
 
   static List<SearchCategory> _visibleCategories() => [
     for (final category in SearchCategory.values)
-      if (DramaFeaturePreferences.allowsKind(category.kind)) category,
+      if (DramaFeaturePreferences.allowsKind(category.kind) &&
+          Lite.allowsKind(category.kind))
+        category,
   ];
 
   static const _listViewPreference = 'search_list_view';
@@ -449,6 +452,7 @@ class _SearchPageState extends State<SearchPage> {
   /// 当前结果视口的完整过滤:评分 + 只对番茄关键词结果生效的二次筛选。
   bool _matchesFilters(MediaItem item) =>
       DramaFeaturePreferences.allowsKind(item.kind) &&
+      Lite.allowsKind(item.kind) &&
       _matchesScore(item) &&
       (!_filtersEnabled || _filters.matches(item));
 
