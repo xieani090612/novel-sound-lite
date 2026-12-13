@@ -175,9 +175,6 @@ class _ReaderMoreConfigEditorState extends State<_ReaderMoreConfigEditor> {
     _flag('长按按键连续翻页', 'keyPageOnLongPress'),
     _keys('上一页键码', 'prevKeyCodes'),
     _keys('下一页键码', 'nextKeyCodes'),
-    const ReaderSettingsSectionHeader(title: '触摸翻页'),
-    _number('滑动触发距离', 'pageTouchSlop', 9999),
-    _number('点击触发距离', 'pageTouchClick', 399),
   ];
 
   @override
@@ -185,74 +182,10 @@ class _ReaderMoreConfigEditorState extends State<_ReaderMoreConfigEditor> {
     children: widget.pageTurningOnly
         ? _pageSettings()
         : [
-            ListTile(
-              contentPadding: ReaderPanelStyle.rowPadding,
-              title: const Text('底部工具栏'),
-              subtitle: Text('已显示 ${_settings.bottomTools.length}/8 个工具'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () async {
-                await showReaderMenuSettingsSheet(
-                  context: context,
-                  preset: widget.preset,
-                  settings: _settings,
-                  onChanged: _commit,
-                );
-              },
-            ),
-            if (_settings.hiddenShortcuts.isNotEmpty) ...[
-              const ReaderSettingsSectionHeader(title: '工具快捷方式'),
-              for (final tool in _settings.hiddenShortcuts)
-                ListTile(
-                  contentPadding: ReaderPanelStyle.rowPadding,
-                  title: Text(tool.label),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _open(tool),
-                ),
-            ],
-            const ReaderSettingsDivider(),
-            const ReaderSettingsSectionHeader(title: '界面'),
-            _choice('屏幕方向', 'screenOrientation', const {
-              '0': '跟随系统',
-              '1': '竖屏',
-              '2': '横屏',
-              '3': '跟随传感器',
-              '4': '反向竖屏',
-              '5': '反向横屏',
-            }),
-            _choice('屏幕常亮', 'keep_light', const {
-              '0': '跟随系统',
-              '60': '1 分钟',
-              '300': '5 分钟',
-              '600': '10 分钟',
-              '-1': '始终常亮',
-            }),
-            _choice('阅读主题', 'readThemeMode.v1', const {
-              'follow': '跟随系统',
-              'day': '日间',
-              'night': '夜间',
-            }),
-            _flag('正文延伸到状态栏', 'readBodyToLh'),
-            _flag('避开刘海与挖孔', 'paddingDisplayCutouts'),
-            ListTile(
-              contentPadding: ReaderPanelStyle.rowPadding,
-              title: const Text('翻页与点击区域'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pop(context);
-                widget.onPageTurning();
-              },
-            ),
+            // 精简版只保留页面布局与按键翻页；底部工具栏定制、工具快捷方式、
+            // 屏幕方向/主题覆盖、触摸距离微调都已移除。
             ..._pageSettings(),
-            const ReaderSettingsDivider(),
-            const ReaderSettingsSectionHeader(title: '所有书籍'),
-            _flag('自动换源', 'autoChangeSource'),
-            _choice('点击图片', 'clickImgWay', const {
-              '0': '默认行为',
-              '1': '预览图片',
-              '2': '兼容旧版',
-              '3': '关闭点击',
-              '4': '双击生效',
-            }),
           ],
   );
+
 }

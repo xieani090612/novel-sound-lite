@@ -1225,10 +1225,6 @@ extension _ReaderPageBuild on _ReaderPageState {
                                 playback.onToggle?.call();
                               }
                             },
-                      onAi: _showAiPanel,
-                      aiLabel: _currentAiView?.hasCache == true
-                          ? 'AI 已校对'
-                          : 'AI 校对',
                     ),
                   ),
                 ),
@@ -1277,8 +1273,6 @@ extension _ReaderPageBuild on _ReaderPageState {
                     unawaited(_selectReaderTool(ReaderBottomTool.more)),
                 menuSettings: _menuSettings,
                 onToolSelected: (tool) => unawaited(_selectReaderTool(tool)),
-                onAi: _showAiPanel,
-                aiLabel: _currentAiView?.hasCache == true ? 'AI 已校对' : 'AI 校对',
               ),
       ),
     ],

@@ -32,8 +32,6 @@ class ReaderControls extends StatelessWidget {
     required this.onOperations,
     required this.onFind,
     required this.onNight,
-    this.onAi,
-    this.aiLabel = 'AI 校对',
     this.onSearch,
     this.onAutoTurn,
     this.onReplace,
@@ -61,8 +59,6 @@ class ReaderControls extends StatelessWidget {
   final VoidCallback onOperations;
   final VoidCallback? onFind;
   final VoidCallback onNight;
-  final VoidCallback? onAi;
-  final String aiLabel;
   final VoidCallback? onSearch, onAutoTurn, onReplace, onListen, onSettings;
   final bool autoTurnActive;
   final ReaderMenuSettings menuSettings;
@@ -80,7 +76,7 @@ class ReaderControls extends StatelessWidget {
       ReaderBottomTool.floating => onSettings ?? onOperations,
       ReaderBottomTool.content => onReplace,
       ReaderBottomTool.scroll => onAutoTurn,
-      ReaderBottomTool.ai => onAi,
+      ReaderBottomTool.ai => null,
       ReaderBottomTool.characters => null,
     };
   }
@@ -208,41 +204,6 @@ class ReaderControls extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Row(
-                                key: const ValueKey('reader-dock-shortcuts'),
-                                children: [
-                                  _DockAction(
-                                    key: const ValueKey(
-                                      'reader-full-search-entry',
-                                    ),
-                                    icon: CupertinoIcons.search,
-                                    label: '搜索',
-                                    onPressed: onSearch ?? onFind,
-                                  ),
-                                  _DockAction(
-                                    key: const ValueKey(
-                                      'reader-classic-auto-entry',
-                                    ),
-                                    icon: autoTurnActive
-                                        ? CupertinoIcons.pause_circle
-                                        : CupertinoIcons.play_circle,
-                                    label: '自动',
-                                    onPressed: onAutoTurn,
-                                  ),
-                                  _DockAction(
-                                    key: const ValueKey('reader-replace-entry'),
-                                    icon: CupertinoIcons.arrow_2_squarepath,
-                                    label: '替换',
-                                    onPressed: onReplace,
-                                  ),
-                                  _DockAction(
-                                    key: const ValueKey('reader-ai'),
-                                    icon: CupertinoIcons.sparkles,
-                                    label: aiLabel,
-                                    onPressed: onAi,
-                                  ),
-                                ],
-                              ),
                               for (
                                 var start = 0;
                                 start < menuSettings.bottomTools.length;
