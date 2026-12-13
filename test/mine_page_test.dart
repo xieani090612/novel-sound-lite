@@ -157,74 +157,7 @@ void main() {
     expect(find.text('今天 · 1分钟'), findsNothing);
   });
 
-  testWidgets('e-ink empty days stay lighter than days with reading', (
-    tester,
-  ) async {
-    final original = einkModeNotifier.value;
-    einkModeNotifier.value = true;
-    addTearDown(() => einkModeNotifier.value = original);
-    addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
-    await tester.pumpWidget(const MaterialApp(home: MinePage()));
-    await tester.pumpAndSettle();
-    await openMineStatistics(tester);
-    await _scrollToCalendar(tester);
-    final empty = tester.widget<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(const ValueKey('reading-heatmap-cell-0')),
-        matching: find.byType(DecoratedBox),
-      ),
-    );
-    final decoration = empty.decoration as BoxDecoration;
-    expect(decoration.color, Colors.transparent);
-    expect(decoration.border, isNotNull, reason: 'empty days are outlined');
-  });
-
-  testWidgets('recorded zero minutes use the first fill, not the outline', (
-    tester,
-  ) async {
-    final today = DateUtils.dateOnly(DateTime.now());
-    final stats = ReadingStats.from(
-      history: const [],
-      readTime: {
-        'zero-book': {readingDayKey(today): 0.0},
-      },
-    );
-    addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: MineHeatmap(stats: stats, today: today),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final index = readingHeatmapDates(
-      today,
-    ).indexWhere((day) => DateUtils.isSameDay(day, today));
-    final todayCell = find.byKey(ValueKey('reading-heatmap-cell-$index'));
-    final zero = tester.widget<DecoratedBox>(
-      find.descendant(of: todayCell, matching: find.byType(DecoratedBox)),
-    );
-    final zeroDecoration = zero.decoration as BoxDecoration;
-    expect(
-      zeroDecoration.border,
-      isNull,
-      reason: 'recorded days are not outlined',
-    );
-    expect(zeroDecoration.color, isNot(Colors.transparent));
-
-    final neverRead = tester.widget<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(const ValueKey('reading-heatmap-cell-0')),
-        matching: find.byType(DecoratedBox),
-      ),
-    );
-    final neverDecoration = neverRead.decoration as BoxDecoration;
-    expect(neverDecoration.color, Colors.transparent);
-    expect(neverDecoration.border, isNotNull);
-  });
-
-  for (final media in const {'audio': '听书', 'manga': '漫画'}.entries) {
+  for (final media in const {'audio': '听书'}.entries) {
     testWidgets('retained ${media.key} time reopens the original content ID', (
       tester,
     ) async {

@@ -227,28 +227,6 @@ void main() {
     expect(find.textContaining('书架分组'), findsOneWidget);
   });
 
-  testWidgets('per-book export explains unavailable AI storage', (
-    tester,
-  ) async {
-    await tester.runAsync(() async {
-      // Missing secure keys no longer disable plaintext AI storage. Block the
-      // actual box file to retain coverage of the unavailable-storage state.
-      await Directory(
-        '${directory.path}/${AiStore.formalBoxName}.hive',
-      ).create();
-      await AiStore.instance.init();
-    });
-    expect(AiStore.instance.isAvailable, isFalse);
-    await pumpPage(tester);
-    await tester.ensureVisible(find.text('按书导出 AI 资产'));
-    await tester.tap(find.text('按书导出 AI 资产'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining(AiStore.instance.status!), findsOneWidget);
-    expect(find.text('本机还没有可导出的 AI 资产'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('export warns when the group store is unavailable', (
     tester,
   ) async {

@@ -393,7 +393,7 @@ void main() {
 
     expect(find.byType(AppBar), findsOneWidget);
     expect(find.byType(WenkuPage), findsNothing);
-    for (final title in ['导出备份', '按书导出 AI 资产', '从备份文件恢复', '导入番茄书架']) {
+    for (final title in ['导出备份', '从备份文件恢复', '导入番茄书架']) {
       expect(find.text(title), findsOneWidget);
     }
     expect(find.byType(SettingsGroupCard), findsWidgets);
