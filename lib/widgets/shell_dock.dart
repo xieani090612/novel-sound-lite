@@ -185,13 +185,11 @@ class ShellDock extends StatelessWidget {
               ),
               child: GlassDock(
                 key: const ValueKey('liquid-dock'),
-                selectedIndex: _displayIndex,
+                selectedIndex: selectedIndex,
                 reduceMotion: eink,
-                onSelected: _selectDisplayIndex,
-                onReselected: _selectDisplayIndex,
-                items: [
-                  for (final item in _items) item,
-                ],
+                onSelected: onSelected,
+                onReselected: onSelected,
+                items: _items,
               ),
             ),
           ),

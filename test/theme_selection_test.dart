@@ -59,7 +59,6 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       for (final floating in [false, true]) {
-        for (final showDrama in [false, true]) {
           final selections = <int>[];
           final package = _presentationPackage(
             ThemePresentation(
@@ -81,7 +80,6 @@ void main() {
                 bottomNavigationBar: ShellDock(
                   selectedIndex: 2,
                   onSelected: selections.add,
-                  showDrama: showDrama,
                   overVideo: false,
                   staticMaterial: true,
                 ),
@@ -98,19 +96,18 @@ void main() {
           expect(dock.bottom, 640);
           expect(body.height, greaterThan(480));
           expect(body.bottom, dock.top);
-          expect(find.text('短剧'), showDrama ? findsOneWidget : findsNothing);
+          expect(find.text('短剧'), findsNothing);
           expect(
             tester.widget<Text>(find.text('书架')).style?.fontWeight,
             FontWeight.w700,
           );
-          final labels = ['首页', if (showDrama) '短剧', '书架', '我的'];
+          const labels = ['首页', '书架', '我的'];
           for (final label in labels) {
             await tester.tap(find.text(label));
             await tester.pumpAndSettle();
           }
-          expect(selections, showDrama ? [0, 1, 2, 3] : [0, 2, 3]);
+          expect(selections, [0, 1, 2]);
           expect(tester.takeException(), isNull);
-        }
       }
     },
   );
@@ -131,7 +128,6 @@ void main() {
           bottomNavigationBar: ShellDock(
             selectedIndex: 0,
             onSelected: (_) {},
-            showDrama: true,
             overVideo: false,
             staticMaterial: true,
           ),
@@ -171,7 +167,6 @@ void main() {
               bottomNavigationBar: ShellDock(
                 selectedIndex: 0,
                 onSelected: (_) {},
-                showDrama: true,
                 overVideo: false,
                 staticMaterial: true,
               ),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'package:fqapp/models/media_item.dart';
 import 'package:fqapp/services/audio_download_store.dart';
 import 'package:fqapp/services/cached_library.dart';
 import 'package:fqapp/services/chapter_cache_store.dart';

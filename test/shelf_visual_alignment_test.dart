@@ -47,7 +47,6 @@ void main() {
   testWidgets('三种空态与筛选空态统一 34dp 图标、17sp 标题、12sp 说明', (tester) async {
     final cases = <(Widget, String)>[
       (const ShelfEmptyState(), '书架暂无书籍'),
-      (const ShelfCollectionEmptyState(text: '暂无收藏内容'), '暂无收藏内容'),
       (const ShelfEmptyHint(text: '未找到相关内容'), '未找到相关内容'),
       (const ShelfFilteredEmptyState(text: '没有符合筛选的书籍'), '没有符合筛选的书籍'),
     ];

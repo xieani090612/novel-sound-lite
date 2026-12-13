@@ -1,5 +1,3 @@
-import 'package:flutter/services.dart';
-
 /// 系统分享的落地结果。
 enum ShareLaunchOutcome {
   /// 选择器已弹出。

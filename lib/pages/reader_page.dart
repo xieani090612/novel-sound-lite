@@ -27,7 +27,6 @@ import '../models/book_detail.dart';
 import 'author_page.dart';
 import '../models/shuqi_book.dart';
 import 'shuqi_detail_page.dart';
-import '../models/media_id.dart';
 import '../services/backend_transport.dart' show BackendRequest;
 import '../services/platform_capabilities.dart';
 import '../widgets/reader/reader_listen_button.dart';

@@ -24,7 +24,10 @@
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
+import '../../models/shelf_view_state.dart';
+import '../shelf/shelf_feedback.dart';
 import 'book_collection_layout.dart';
 import 'src/app_text.dart';
 import 'wenku_archive.dart';
@@ -33,7 +36,6 @@ import 'wenku_icons.dart';
 import 'wenku_reveal.dart';
 import 'wenku_segments.dart';
 
-/// Region-specific view sheets never change the other region's presentation.
 /// Shared view controls for the shelf: layout and grid density.
 class ShelfViewOptions extends StatelessWidget {
   const ShelfViewOptions({
@@ -88,10 +90,8 @@ class ShelfViewOptions extends StatelessWidget {
       ),
     ],
   );
-
 }
 
-/// Reading-state, source and sort filters for the shelf's lower collection.
 class ShelfFilterOptions extends StatelessWidget {
   const ShelfFilterOptions({
     super.key,
@@ -175,7 +175,6 @@ class ShelfFilterOptions extends StatelessWidget {
   }
 }
 
-/// Cover-size presets for the grid modes.
 class ShelfGridDensityOptions extends StatelessWidget {
   const ShelfGridDensityOptions({
     super.key,

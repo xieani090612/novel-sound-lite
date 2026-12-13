@@ -206,7 +206,7 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   static const _paginationThreshold = 480.0;
-  late List<SearchCategory> _categories = _visibleCategories();
+  late final List<SearchCategory> _categories = _visibleCategories();
 
   static List<SearchCategory> _visibleCategories() => [
     for (final category in SearchCategory.values)

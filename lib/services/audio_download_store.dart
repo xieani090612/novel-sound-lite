@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/chapter_media.dart';
 import '../models/media_item.dart';
+import 'download_file_guard.dart';
 
 /// 一章真人讲书/智能朗读音频的离线缓存记录。
 ///

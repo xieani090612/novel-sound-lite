@@ -352,7 +352,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
 
   List<_ShelfEntry> _entriesForScope(ShelfTabScope scope) => switch (scope) {
     ShelfTabScope.history => _browseHistory,
-    ShelfTabScope.shelf => _shelf,
+    ShelfTabScope.collection || ShelfTabScope.shelf => _shelf,
   };
 
   /// 当前 tab 的可见条目：历史只按分类过滤、保持时间倒序；书架走
@@ -457,16 +457,6 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
     }
   }
 
-  void _tapItem(MediaItem item) {
-    final entry = _entryForItem(item);
-    if (entry != null) _tap(entry);
-  }
-
-  void _longPressItem(MediaItem item) {
-    final entry = _entryForItem(item);
-    if (entry != null) _longPress(entry);
-  }
-
   Future<void> _moveToCategory() async {
     if (_assigningCategory) return;
     final scope = _scope;
@@ -568,7 +558,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '已移出 ${selected.length} ${fromCollection ? '部' : '本'}，阅读记录会保留',
+          '已移出 ${selected.length} 本，阅读记录会保留',
         ),
         duration: const Duration(seconds: 4),
         // 带 action 的 SnackBar 默认 persist，duration 不生效，撤销条会挂在根

@@ -138,7 +138,6 @@ void main() {
     });
   });
 
-  group('LibraryPage', () {
   group('离线缓存扫描状态', () {
     testWidgets('#527 首次挂载共用进行中的扫描且只构建一次历史快照', (tester) async {
       addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
@@ -801,14 +800,12 @@ Future<void> _chooseMode(WidgetTester tester, String storageValue) async {
 
 Widget _app({
   VoidCallback? onBrowse,
-  VoidCallback? onFindDrama,
   ChapterCache? cache,
   ReaderStore? readerStore,
   Future<ConnectivityView> Function()? connectivity,
 }) => MaterialApp(
   home: LibraryPage(
     onBrowse: onBrowse,
-    onFindDrama: onFindDrama,
     cacheStore: cache,
     readerStore: readerStore,
     connectivity: connectivity,

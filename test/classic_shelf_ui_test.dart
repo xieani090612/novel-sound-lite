@@ -653,7 +653,6 @@ void main() {
             style,
             page: LibraryPage(
               cacheStore: MemoryChapterCache(),
-              onFindDrama: () {},
             ),
           ),
         );
@@ -695,7 +694,6 @@ void main() {
             style,
             page: LibraryPage(
               cacheStore: MemoryChapterCache(),
-              onFindDrama: () {},
             ),
           ),
         );
