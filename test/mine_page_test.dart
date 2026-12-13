@@ -13,7 +13,6 @@ import 'package:fqapp/pages/settings_page.dart';
 import 'package:fqapp/services/app_theme.dart';
 import 'package:fqapp/services/library_store.dart';
 import 'package:fqapp/widgets/home/home_sheet.dart';
-import 'package:fqapp/widgets/mine/mine_heatmap.dart';
 import 'package:fqapp/widgets/wenku/wenku_ui.dart';
 
 import 'support/mine_navigation.dart';

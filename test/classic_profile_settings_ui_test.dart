@@ -16,7 +16,6 @@ import 'package:fqapp/services/book_open_preferences.dart';
 import 'package:fqapp/services/library_store.dart';
 import 'package:fqapp/widgets/classic_shell_dock.dart';
 import 'package:fqapp/widgets/mine/classic_mine_entries.dart';
-import 'package:fqapp/widgets/mine/classic_mine_heatmap.dart';
 import 'package:fqapp/widgets/mine/classic_mine_summary.dart';
 import 'package:fqapp/widgets/mine/classic_mine_top_books.dart';
 import 'package:fqapp/widgets/settings/settings_home_list.dart';
@@ -281,7 +280,6 @@ void main() {
         await tester.pumpAndSettle();
         final state = tester.state(find.byType(MinePage));
         expect(find.byType(ClassicMineSummary), findsOneWidget);
-        expect(find.byType(ClassicMineHeatmap), findsOneWidget);
         expect(find.byType(ClassicMineTopBooks), findsOneWidget);
         expect(find.byType(ClassicMineEntries), findsOneWidget);
         expect(find.byType(ClassicMinePrimaryTools), findsOneWidget);
@@ -293,10 +291,6 @@ void main() {
               .widget<ClassicMineTopBooks>(find.byType(ClassicMineTopBooks))
               .previewCount,
           3,
-        );
-        expect(
-          tester.getTopLeft(find.byType(ClassicMinePrimaryTools)).dy,
-          lessThan(tester.getTopLeft(find.byType(ClassicMineHeatmap)).dy),
         );
         expect(
           tester.getTopLeft(find.byType(ClassicMineEntries)).dy,

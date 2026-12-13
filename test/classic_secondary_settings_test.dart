@@ -27,7 +27,6 @@ import 'package:fqapp/services/library_store.dart';
 import 'package:fqapp/services/shelf_store.dart';
 import 'package:fqapp/services/text_replacement_store.dart';
 import 'package:fqapp/widgets/home/home_feed_states.dart';
-import 'package:fqapp/widgets/mine/classic_mine_heatmap.dart';
 import 'package:fqapp/widgets/mine/classic_mine_summary.dart';
 import 'package:fqapp/widgets/mine/classic_mine_top_books.dart';
 import 'package:fqapp/widgets/mine/mine_summary.dart';
@@ -320,7 +319,6 @@ void main() {
     expect(find.byType(SettingsScaffold), findsOneWidget);
     expect(find.byType(WenkuPage), findsNothing);
     expect(find.byType(ClassicMineSummary), findsOneWidget);
-    expect(find.byType(ClassicMineHeatmap), findsOneWidget);
     expect(find.byType(ClassicMineTopBooks), findsOneWidget);
     expect(find.byType(MineSummary), findsNothing);
     // The current statistics are still a single scroll: overview, rhythm,
