@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import '../models/media_item.dart';
 import 'audio_download_store.dart';
 import 'chapter_cache_store.dart';
-import 'media_history_store.dart';
 
 /// A transient projection of the three existing stores, never a new cache log.
 class CachedContent {
