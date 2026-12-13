@@ -228,7 +228,8 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(find.text(group.value), findsNWidgets(2));
+          // 精简版去掉了类型筛选 chips，分组名只出现在标题一处。
+          expect(find.text(group.value), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       },

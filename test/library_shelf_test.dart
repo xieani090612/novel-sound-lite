@@ -212,7 +212,7 @@ void main() {
         }),
       );
       await pumpReaderAndSettle(tester);
-      shellVisibleTab.value = 2;
+      shellVisibleTab.value = 1;
       await pumpReaderAndSettle(tester);
       final shownSnapshots = LibraryStore.instance.historySnapshotBuilds;
       // ignore: avoid_print
@@ -242,7 +242,7 @@ void main() {
       );
       await pumpReaderAndSettle(tester);
       expect(LibraryStore.instance.historySnapshotBuilds, shownSnapshots);
-      shellVisibleTab.value = 2;
+      shellVisibleTab.value = 1;
       await pumpReaderAndSettle(tester);
       expect(LibraryStore.instance.historySnapshotBuilds, shownSnapshots + 1);
       expect(
@@ -262,7 +262,7 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         shellVisibleTab.value = previous;
       });
-      shellVisibleTab.value = 2;
+      shellVisibleTab.value = 1;
       final retry = Completer<List<CachedBookSummary>>();
       var scans = 0;
       final cache = _ScanCache(() {
@@ -276,11 +276,11 @@ void main() {
       expect(scans, 1);
       expect(find.text('离线缓存暂不可用'), findsOneWidget);
       shellVisibleTab.value = 0;
-      shellVisibleTab.value = 2;
+      shellVisibleTab.value = 1;
       await tester.pump();
       expect(scans, 2);
       shellVisibleTab.value = 0;
-      shellVisibleTab.value = 2;
+      shellVisibleTab.value = 1;
       await tester.pump();
       expect(scans, 2);
       retry.complete(const []);
