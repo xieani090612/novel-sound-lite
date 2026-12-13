@@ -1,7 +1,8 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
+
+import '../lite_backdrop.dart';
 
 import '../../services/reader_config_values.dart';
 import '../../services/reader_menu_settings.dart';
@@ -279,11 +280,8 @@ class _ReaderFloatingRailState extends State<ReaderFloatingRail> {
     final colors = _colors(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: glass ? 12 : 0,
-          sigmaY: glass ? 12 : 0,
-        ),
+      child: LiteBackdrop(
+        blur: glass ? 12 : 0,
         child: Material(
           color: Colors.transparent,
           child: DecoratedBox(

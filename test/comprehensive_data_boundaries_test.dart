@@ -10,10 +10,7 @@ import 'package:fqapp/services/ai_reading/ai_controller.dart';
 import 'package:fqapp/services/audio_download_store.dart';
 import 'package:fqapp/services/chapter_text_formatter.dart';
 import 'package:fqapp/services/library_store.dart';
-import 'package:fqapp/services/player_style_config.dart';
 import 'package:fqapp/services/digg_store.dart';
-import 'package:fqapp/services/drama_download_store.dart';
-import 'package:fqapp/services/drama_feature_preferences.dart';
 import 'package:fqapp/services/shelf_group_store.dart';
 import 'package:fqapp/services/shelf_store.dart';
 import 'package:fqapp/services/swipe_guide_store.dart';
@@ -34,11 +31,7 @@ void main() {
     testWidgets(
       'theme preference ${scenario.value} restores without blocking local data',
       (tester) async {
-        final dramaEnabled = scenario.expected != ThemeMode.dark;
-        SharedPreferences.setMockInitialValues({
-          themeModeKey: scenario.value,
-          if (!dramaEnabled) 'drama_feature_enabled': false,
-        });
+        SharedPreferences.setMockInitialValues({themeModeKey: scenario.value});
         themeModeNotifier.value = ThemeMode.dark;
         final tempRoot = Directory.systemTemp.absolute;
         late Directory directory;
@@ -73,18 +66,10 @@ void main() {
           await Hive.openBox<dynamic>('rank_cache_v1');
           // 已看集 box 也在 LibraryStore.init 里开箱（F07），同样要预开。
           await Hive.openBox<dynamic>('watched_episodes');
-          // 短剧离线缓存的记录箱随 bootstrap 预热（F08），同样要预开。
-          await Hive.openBox<dynamic>('drama_download_v1');
-          // 预热同时跑完 P1-4 的 keyHex 迁移：首次开盒会写迁移 marker，
-          // 写盘 I/O 同样不能落在 widget 测试的 fake-async 路径上。
-          await HiveDramaDownloadStore.instance.warmUp();
           // These stores now open plaintext boxes even without a secure key.
           // Keep their real file I/O outside the widget test's fake clock too.
           await HiveAudioDownloadStore.instance.warmUp();
           await AiReadingController.instance.init();
-          // 官方播放页开关在 bootstrap 里从 config.json 读取；提前读好，
-          // 避免 bundle 加载落在 widget 测试的 fake-async 路径上。
-          await PlayerStyleConfig.load();
           await history.put('kept-book', record);
         });
         const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -98,7 +83,6 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           messenger.setMockMethodCallHandler(channel, null);
           themeModeNotifier.value = ThemeMode.system;
-          DramaFeaturePreferences.instance.enabled.value = true;
           await tester.runAsync(() async {
             await Hive.close();
             if (directory.absolute.parent.path != tempRoot.path) {
@@ -119,7 +103,6 @@ void main() {
 
         expect(find.text('local data ready'), findsOneWidget);
         expect(themeModeNotifier.value, scenario.expected);
-        expect(DramaFeaturePreferences.visible, dramaEnabled);
         expect(
           (await SharedPreferences.getInstance()).get(themeModeKey),
           scenario.value,

@@ -156,38 +156,11 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
   );
 
   /// L2 工具条：分类 / 计数 / 筛选 / 视图。书架 tab 额外带今日已读胶囊；
-  /// 浏览历史不排序不筛来源（design #6），只保留分类；收藏 tab 在工具条
-  /// 下方加 video/manju 类型筛选。
+  /// 浏览历史不排序不筛来源（design #6），只保留分类。
   Widget _toolbar(int count) => LayoutBuilder(
     builder: (context, constraints) {
       final category = ShelfGroupStore.instance.nameOf(_category);
       final active = _activeFilters;
-      if (_tab == 2) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ShelfToolbar(
-              category: category,
-              count: count,
-              activeFilters: active,
-              onCategory: _openCategorySheet,
-              onFilter: _openFilterSheet,
-              onView: () => _openViewSheet(target: ShelfViewTarget.collection),
-              categoryKey: const Key('shelf-category'),
-              filterKey: const Key('shelf-filter'),
-              viewKey: const Key('shelf-view'),
-            ),
-            // 竖向间距链 10 → 8（issue #478）：工具条与筛选行本来就是
-            // 同一组控件，收紧后整块顶部更紧凑，宫格多出 4dp。
-            const SizedBox(height: 8),
-            _CollectionTypeFilter(
-              selected: _collectionFilter,
-              onChanged: (value) => setState(() => _collectionFilter = value),
-            ),
-            _cacheStatus(),
-          ],
-        );
-      }
       // 360dp 下今日已读胶囊 + 分类 + 计数 + 筛选 + 视图放不进一行；把胶囊
       // 移到工具条上方，工具条本身仍保持上游的窄屏计数换行规则。
       final narrow = constraints.maxWidth < 420;
@@ -209,17 +182,11 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
       );
       // 浏览历史不筛来源，不需要缓存扫描状态。
       if (_tab != 0) return toolbar;
-      final kindFilter = ShelfKindFilter(
-        selected: _shelfKindFilter,
-        onChanged: (value) => setState(() => _shelfKindFilter = value),
-      );
       if (!narrow) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             toolbar,
-            const SizedBox(height: 8),
-            kindFilter,
             _cacheStatus(),
           ],
         );
@@ -233,8 +200,6 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
           ),
           const SizedBox(height: 6),
           toolbar,
-          const SizedBox(height: 8),
-          kindFilter,
           _cacheStatus(),
         ],
       );

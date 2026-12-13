@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/app_theme.dart';
 import '../../services/theme_package.dart';
 import '../../services/app_theme_style.dart';
+import '../../lite/lite_features.dart';
 import '../../services/app_style_tokens.dart';
 import 'src/performance_preferences.dart';
 import 'wenku_archive.dart';
@@ -457,7 +458,9 @@ class _WenkuScopeState extends State<WenkuScope>
     final eink = einkModeNotifier.value;
     final oled = !eink && oledActive(systemBrightness: outer.brightness);
     final highContrast = widget.highContrast ?? media.highContrast;
-    final reduceMotion = widget.reduceMotion ?? media.disableAnimations;
+    // 精简版全局减弱动效：页面切换、菜单伸展、内容切入一律直接落位。
+    final reduceMotion =
+        Lite.reduceMotion || (widget.reduceMotion ?? media.disableAnimations);
     final disableAnimations =
         reduceMotion ||
         eink ||

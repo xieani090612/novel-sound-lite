@@ -5,10 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/media_item.dart';
 import 'audio_download_store.dart';
 import 'chapter_cache_store.dart';
-import 'drama_download_store.dart';
-import 'library_store.dart';
 import 'media_history_store.dart';
-import 'shelf_store.dart';
 
 /// A transient projection of the three existing stores, never a new cache log.
 class CachedContent {
@@ -29,8 +26,7 @@ class CachedContent {
   final bool typeUnknown;
 
   String get key => '${item.kind}:${item.id}:${toneId ?? ''}';
-  String get progress =>
-      '${cachedIds.length} ${isVideoKind(item.kind) ? '集' : '章'}';
+  String get progress => '${cachedIds.length} 章';
   int get firstCachedIndex =>
       chapters.indexWhere((chapter) => cachedIds.contains(chapter.itemId));
 }
@@ -43,44 +39,17 @@ class CachedLibrarySnapshot {
 }
 
 class CachedLibrary {
-  CachedLibrary({
-    ChapterCacheStore? novels,
-    DramaDownloadStore? videos,
-    HiveAudioDownloadStore? audio,
-    Map<String, String> Function()? videoKinds,
-  }) : novels = novels ?? ChapterCacheStore.instance,
-       videos = videos ?? HiveDramaDownloadStore.instance,
-       audio = audio ?? HiveAudioDownloadStore.instance,
-       _videoKinds = videoKinds ?? _savedVideoKinds;
+  CachedLibrary({ChapterCacheStore? novels, HiveAudioDownloadStore? audio})
+    : novels = novels ?? ChapterCacheStore.instance,
+      audio = audio ?? HiveAudioDownloadStore.instance;
 
   final ChapterCacheStore novels;
-  final DramaDownloadStore videos;
   final HiveAudioDownloadStore audio;
-  final Map<String, String> Function() _videoKinds;
 
   late final Listenable changes = Listenable.merge([
     novels.changes,
-    videos.changes,
     audio.changes,
   ]);
-
-  static Map<String, String> _savedVideoKinds() {
-    final evidence = <String, Set<String>>{};
-    void add(String id, String kind) {
-      if (isVideoKind(kind)) (evidence[id] ??= {}).add(kind);
-    }
-
-    for (final row in LibraryStore.instance.historySnapshot()) {
-      add(historyContentId(row), row['kind']?.toString() ?? '');
-    }
-    for (final record in ShelfStore.instance.records()) {
-      add(record.item.seriesId ?? record.item.id, record.item.kind);
-    }
-    return {
-      for (final entry in evidence.entries)
-        if (entry.value.length == 1) entry.key: entry.value.single,
-    };
-  }
 
   static MediaItem _item(String id, String title, String cover, String kind) =>
       MediaItem(
@@ -102,11 +71,6 @@ class CachedLibrary {
       entries.addAll(await _novels());
     } catch (_) {
       failedKinds.add('小说');
-    }
-    try {
-      entries.addAll(await _videos());
-    } catch (_) {
-      failedKinds.add('短剧/漫剧');
     }
     try {
       entries.addAll(await _audio());
@@ -133,45 +97,6 @@ class CachedLibrary {
           chapters: summary.book.chapters,
           cachedIds: await novels.cachedChapterIds(summary.book.id),
           bytes: summary.stats.byteCount,
-        ),
-      );
-    }
-    return entries;
-  }
-
-  Future<List<CachedContent>> _videos() async {
-    final entries = <CachedContent>[];
-    final kinds = _videoKinds();
-    for (final summary in await videos.dramas()) {
-      final valid = <CachedEpisode>[];
-      var bytes = 0;
-      for (final episode in summary.episodes) {
-        final size = await _fileBytes(episode.filePath, episode.bytes);
-        if (size == null) {
-          await videos.removeEpisode(episode.itemId);
-        } else {
-          valid.add(episode);
-          bytes += size;
-        }
-      }
-      if (valid.isEmpty) continue;
-      final drama = summary.drama;
-      final kind = drama.kind ?? kinds[drama.id];
-      entries.add(
-        CachedContent(
-          item: _item(drama.id, drama.title, drama.cover, kind ?? 'video'),
-          chapters: _withMissingChapters(drama.episodes, [
-            for (final e in valid)
-              Chapter(
-                itemId: e.itemId,
-                title: e.title,
-                volumeName: '',
-                hasKnownIndex: false,
-              ),
-          ]),
-          cachedIds: {for (final e in valid) e.itemId},
-          bytes: bytes,
-          typeUnknown: kind == null,
         ),
       );
     }
@@ -232,8 +157,7 @@ class CachedLibrary {
   }
 
   Future<void> remove(CachedContent entry) => switch (entry.item.kind) {
-    'book' => novels.clear(bookId: entry.item.id),
     'audio' => audio.removeBook(entry.item.id, toneId: entry.toneId!),
-    _ => videos.removeDrama(entry.item.id),
+    _ => novels.clear(bookId: entry.item.id),
   };
 }

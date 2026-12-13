@@ -10,11 +10,9 @@ import '../services/reader_chapter_order.dart';
 import '../widgets/settings/settings_widgets.dart';
 import '../widgets/shelf/shelf_cover_image.dart';
 import '../widgets/shelf/shelf_empty.dart';
-import '../widgets/shelf/shelf_kind_filter.dart';
 import '../widgets/wenku/src/dock_layout.dart';
 import 'audio_page.dart';
 import 'cached_book_reader.dart';
-import 'player_page.dart';
 
 class LibraryCachedView extends StatefulWidget {
   const LibraryCachedView({
@@ -38,7 +36,6 @@ class LibraryCachedView extends StatefulWidget {
 class _LibraryCachedViewState extends State<LibraryCachedView>
     with WidgetsBindingObserver {
   CachedLibrarySnapshot? _snapshot;
-  String? _kind;
   bool _failed = false;
   bool _refreshing = false;
   bool _pending = false;
@@ -68,7 +65,6 @@ class _LibraryCachedViewState extends State<LibraryCachedView>
   void didUpdateWidget(covariant LibraryCachedView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active && !oldWidget.active) {
-      _kind = null;
       unawaited(_reload());
     }
   }
@@ -193,43 +189,31 @@ class _LibraryCachedViewState extends State<LibraryCachedView>
         await Navigator.push<void>(
           context,
           MaterialPageRoute(
-            builder: (_) => item.kind == 'audio'
-                ? AudioPage(
-                    bookId: item.id,
-                    title: item.title,
-                    cover: item.cover,
-                    chapters: entry.chapters,
-                    startIndex: audioStartIndex,
-                    initialToneId: entry.toneId,
-                    resumeSession: false,
-                    historyStore: widget.readerStore,
-                    downloadStore: widget.library.audio,
-                    voicesLoader: () async => const [],
-                    sourceLoaderToneId: entry.toneId,
-                    sourceLoader: (id, {toneId}) async {
-                      final chapter = await widget.library.audio.chapter(
-                        id,
-                        toneId: entry.toneId!,
-                      );
-                      if (chapter == null ||
-                          File(chapter.filePath).statSync().size !=
-                              chapter.bytes) {
-                        throw StateError('该章节未缓存');
-                      }
-                      return chapter.toSource();
-                    },
-                  )
-                : PlayerPage(
-                    bookId: item.id,
-                    title: item.title,
-                    cover: item.cover,
-                    kind: item.kind,
-                    eps: entry.chapters,
-                    startIndex: entry.firstCachedIndex,
-                    shortSeries: true,
-                    historyStore: widget.readerStore,
-                    store: widget.library.videos,
-                  ),
+            builder: (_) => AudioPage(
+              bookId: item.id,
+              title: item.title,
+              cover: item.cover,
+              chapters: entry.chapters,
+              startIndex: audioStartIndex,
+              initialToneId: entry.toneId,
+              resumeSession: false,
+              historyStore: widget.readerStore,
+              downloadStore: widget.library.audio,
+              voicesLoader: () async => const [],
+              sourceLoaderToneId: entry.toneId,
+              sourceLoader: (id, {toneId}) async {
+                final chapter = await widget.library.audio.chapter(
+                  id,
+                  toneId: entry.toneId!,
+                );
+                if (chapter == null ||
+                    File(chapter.filePath).statSync().size !=
+                        chapter.bytes) {
+                  throw StateError('该章节未缓存');
+                }
+                return chapter.toSource();
+              },
+            ),
           ),
         );
       }
@@ -244,11 +228,7 @@ class _LibraryCachedViewState extends State<LibraryCachedView>
   @override
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
-    final entries =
-        snapshot?.entries
-            .where((entry) => _kind == null || entry.item.kind == _kind)
-            .toList() ??
-        const <CachedContent>[];
+    final entries = snapshot?.entries ?? const <CachedContent>[];
     return RefreshIndicator(
       onRefresh: _reload,
       child: CustomScrollView(
@@ -278,65 +258,51 @@ class _LibraryCachedViewState extends State<LibraryCachedView>
                     : const CircularProgressIndicator(),
               ),
             )
-          else ...[
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-              sliver: SliverToBoxAdapter(
-                child: ShelfKindFilter(
-                  selected: _kind,
-                  includeHiddenKinds: true,
-                  onChanged: (kind) => setState(() => _kind = kind),
-                ),
-              ),
-            ),
-            if (_kind != null && entries.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Text('暂无已缓存的${ShelfKindFilter.labels[_kind]}'),
-                ),
-              )
-            else if (snapshot.entries.isEmpty &&
-                !_failed &&
-                snapshot.failedKinds.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child:
-                    widget.emptyBuilder?.call(context) ??
-                    ShelfCachedEmptyState(onBrowse: widget.onBrowse),
-              )
-            else
-              for (final group in ShelfKindFilter.labels.entries)
-                if (group.key != null &&
-                    entries.any((e) => e.item.kind == group.key)) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-                      child: Text(
-                        group.value,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+          else if (snapshot.entries.isEmpty &&
+              !_failed &&
+              snapshot.failedKinds.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child:
+                  widget.emptyBuilder?.call(context) ??
+                  ShelfCachedEmptyState(onBrowse: widget.onBrowse),
+            )
+          else
+            for (final group in _cachedKindLabels.entries)
+              if (entries.any((e) => e.item.kind == group.key)) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                    child: Text(
+                      group.value,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  SliverList.builder(
-                    itemCount: entries
+                ),
+                SliverList.builder(
+                  itemCount: entries
+                      .where((e) => e.item.kind == group.key)
+                      .length,
+                  itemBuilder: (context, index) => _row(
+                    entries
                         .where((e) => e.item.kind == group.key)
-                        .length,
-                    itemBuilder: (context, index) => _row(
-                      entries
-                          .where((e) => e.item.kind == group.key)
-                          .elementAt(index),
-                    ),
+                        .elementAt(index),
                   ),
-                ],
-            SliverToBoxAdapter(
-              child: SizedBox(height: DockLayout.scrollPaddingOf(context) + 24),
-            ),
-          ],
+                ),
+              ],
+          SliverToBoxAdapter(
+            child: SizedBox(height: DockLayout.scrollPaddingOf(context) + 24),
+          ),
         ],
       ),
     );
   }
+
+  /// 精简版缓存视图只保留小说与听书两类（短剧已移除）。
+  static const Map<String, String> _cachedKindLabels = {
+    'book': '小说',
+    'audio': '听书',
+  };
 
   Widget _row(CachedContent entry) => ListTile(
     key: ValueKey('cached-${entry.key}'),

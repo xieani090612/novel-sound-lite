@@ -6,12 +6,12 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
+import '../lite/lite_features.dart';
 import '../models/media_item.dart';
 import '../models/reading_stats.dart';
 import '../services/app_style_tokens.dart';
 import '../services/book_open_preferences.dart';
 import '../services/desktop_platform.dart';
-import '../services/drama_feature_preferences.dart';
 import '../services/library_store.dart';
 import '../services/media_history_store.dart';
 import '../widgets/desktop_shell_scope.dart';
@@ -44,14 +44,6 @@ class _MinePageState extends State<MinePage> {
   Timer? _reloadTimer;
   bool _visible = false;
   bool _storeDirty = true;
-
-  @override
-  void initState() {
-    super.initState();
-    DramaFeaturePreferences.instance.enabled.addListener(_onDramaChanged);
-  }
-
-  void _onDramaChanged() => setState(() {});
 
   void _bindStore() {
     final store = LibraryStore.instance;
@@ -103,7 +95,6 @@ class _MinePageState extends State<MinePage> {
 
   @override
   void dispose() {
-    DramaFeaturePreferences.instance.enabled.removeListener(_onDramaChanged);
     _reloadTimer?.cancel();
     _historyChanges?.removeListener(_scheduleReload);
     _readTimeChanges?.removeListener(_scheduleReload);
@@ -138,7 +129,7 @@ class _MinePageState extends State<MinePage> {
       final today = DateUtils.dateOnly(DateTime.now());
       final rank = _stats.rank
           .where(
-            (item) => DramaFeaturePreferences.allowsKind(
+            (item) => Lite.allowsKind(
               item.entry['kind']?.toString(),
             ),
           )
@@ -156,7 +147,7 @@ class _MinePageState extends State<MinePage> {
       final today = DateUtils.dateOnly(DateTime.now());
       final rank = _stats.rank
           .where(
-            (item) => DramaFeaturePreferences.allowsKind(
+            (item) => Lite.allowsKind(
               item.entry['kind']?.toString(),
             ),
           )

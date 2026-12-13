@@ -1,12 +1,10 @@
 // Legacy presentation from issue #288, fqapp-backup@f329399.
 // Reads the current application stores; no legacy data or networking is copied.
-import '../../services/drama_feature_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../pages/about_page.dart';
 import '../../pages/cached_books_page.dart';
-import '../../pages/cached_dramas_page.dart';
 import '../../pages/library_backup_page.dart';
 import '../home/home_design.dart';
 import '../home/home_shelf.dart';
@@ -146,36 +144,9 @@ class ClassicMineEntries extends StatelessWidget {
 void _push(BuildContext context, Widget page) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
 
-/// 小说离线缓存和短剧离线缓存是两套存储，各自有管理页；这里只做分流。
+/// 离线缓存入口：精简版只有小说缓存，直接进入。
 Future<void> _showCacheChoices(BuildContext context) async {
-  if (!DramaFeaturePreferences.visible) {
-    _push(context, const CachedBooksPage());
-    return;
-  }
-  await showHomeSheet<void>(
-    context: context,
-    title: '离线缓存',
-    contentPadding: EdgeInsets.zero,
-    children: [
-      ClassicMineEntryRow(
-        icon: LucideIcons.book_open,
-        label: '小说离线缓存',
-        onTap: () {
-          Navigator.pop(context);
-          _push(context, const CachedBooksPage());
-        },
-      ),
-      ClassicMineEntryRow(
-        icon: LucideIcons.clapperboard,
-        label: '短剧离线缓存',
-        onTap: () {
-          Navigator.pop(context);
-          _push(context, const CachedDramasPage());
-        },
-      ),
-      const SizedBox(height: 8),
-    ],
-  );
+  _push(context, const CachedBooksPage());
 }
 
 class ClassicMineEntryRow extends StatelessWidget {

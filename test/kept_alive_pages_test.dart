@@ -15,7 +15,6 @@ import 'package:fqapp/services/library_store.dart';
 import 'package:fqapp/services/shelf_store.dart';
 import 'package:fqapp/services/shelf_view_store.dart';
 import 'package:fqapp/widgets/lazy_indexed_stack.dart';
-import 'package:fqapp/widgets/wenku/archive_shelf.dart';
 
 import 'support/temp_dir.dart';
 
@@ -129,61 +128,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('hidden shelf keeps one carousel and does not replay entrance', (
-    tester,
-  ) async {
-    _closeCacheOnTearDown(tester);
-    await tester.runAsync(() async {
-      await ShelfStore.instance.init();
-      await ShelfStore.instance.add(
-        MediaItem(
-          id: 'carousel-book',
-          title: '立体书架的书',
-          cover: '',
-          author: '作者',
-          badge: '',
-          ep: '',
-          kind: 'book',
-        ),
-      );
-    });
-    final index = ValueNotifier<int>(0);
-    addTearDown(index.dispose);
-    addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ValueListenableBuilder<int>(
-          valueListenable: index,
-          builder: (context, value, child) => LazyIndexedStack(
-            index: value,
-            children: const [
-              LibraryPage(shellIndex: 0),
-              SizedBox.expand(child: Text('其他页面')),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final carousel = find.byType(ArchiveFileCarousel);
-    expect(carousel, findsOneWidget);
-    final state = tester.state<ArchiveFileCarouselState>(carousel);
-    expect(state.entranceCompleted, isTrue);
 
-    // Hidden tabs keep the same carousel state: no second ticker, no replay.
-    index.value = 1;
-    await tester.pumpAndSettle();
-    index.value = 0;
-    await tester.pumpAndSettle();
-    expect(find.byType(ArchiveFileCarousel), findsOneWidget);
-    expect(
-      tester.state<ArchiveFileCarouselState>(find.byType(ArchiveFileCarousel)),
-      same(state),
-    );
-    expect(state.entranceCompleted, isTrue);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
 }
 
 /// Registered first so it runs last among the test's teardowns (after the

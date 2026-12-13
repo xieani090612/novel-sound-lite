@@ -10,14 +10,12 @@ class ThemePackageDock extends StatelessWidget {
     this.navigation = const ThemeNavigationSpec(),
     required this.selectedIndex,
     required this.onSelected,
-    required this.showDrama,
     required this.overVideo,
   });
   final ThemeDockSpec spec;
   final ThemeNavigationSpec navigation;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
-  final bool showDrama;
   final bool overVideo;
 
   @override
@@ -40,13 +38,10 @@ class ThemePackageDock extends StatelessWidget {
     };
     final items = [
       (icons.$1, '首页'),
-      if (showDrama) (icons.$2, '短剧'),
       (icons.$3, '书架'),
       (icons.$4, '我的'),
     ];
-    final selected = !showDrama && selectedIndex > 0
-        ? selectedIndex - 1
-        : selectedIndex;
+    final selected = selectedIndex;
     final surface = overVideo ? const Color(0xff17191d) : scheme.surface;
     final text = overVideo ? Colors.white : scheme.onSurface;
     final accent = overVideo ? Colors.white : scheme.primary;
@@ -89,9 +84,7 @@ class ThemePackageDock extends StatelessWidget {
                           selected: selected == index,
                           button: true,
                           child: InkWell(
-                            onTap: () => onSelected(
-                              !showDrama && index > 0 ? index + 1 : index,
-                            ),
+                            onTap: () => onSelected(index),
                             child: Center(
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,

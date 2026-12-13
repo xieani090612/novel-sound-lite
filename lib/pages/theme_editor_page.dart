@@ -1373,7 +1373,6 @@ class _ThemePreview extends StatelessWidget {
           navigation: presentation.navigation,
           selectedIndex: 2,
           onSelected: (_) {},
-          showDrama: false,
           overVideo: false,
         ),
       ],

@@ -14,8 +14,8 @@ import '../services/app_theme_style.dart';
 import '../services/theme_package.dart';
 import '../services/book_open_preferences.dart';
 import '../services/chapter_cache_store.dart';
+import '../lite/lite_features.dart';
 import '../services/desktop_platform.dart';
-import '../services/drama_feature_preferences.dart';
 import '../services/frame_stats.dart';
 import '../services/shell_visibility.dart';
 import '../services/home_continue_preferences.dart';
@@ -196,7 +196,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   void initState() {
     super.initState();
-    DramaFeaturePreferences.instance.enabled.addListener(_onDramaChanged);
     final store = LibraryStore.instance;
     if (store.isInitialized) {
       _historyListenable = store.historyListenable
@@ -211,17 +210,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(homeProvider.notifier).load();
     });
-  }
-
-  void _onDramaChanged() {
-    _tabProgress.value = 0;
-    _blocksBody = null;
-    _onLocalDataChanged();
-    final index = ref.read(homeProvider).tabIndex;
-    if (index < homeCategories.length &&
-        !DramaFeaturePreferences.allowsLabel(homeCategories[index].label)) {
-      _selectTab(0);
-    }
   }
 
   void _onLocalDataChanged() {
@@ -297,7 +285,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     for (final controller in _tabScrolls.values) {
       controller.dispose();
     }
-    DramaFeaturePreferences.instance.enabled.removeListener(_onDramaChanged);
     _tabProgress.dispose();
     super.dispose();
   }
@@ -393,7 +380,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final allCategories = _categoriesOf(state);
     final visibleTabs = [
       for (var i = 0; i < allCategories.length; i++)
-        if (DramaFeaturePreferences.allowsLabel(allCategories[i].label)) i,
+        if (Lite.allowsLabel(allCategories[i].label)) i,
     ];
     final categories = [for (final index in visibleTabs) allCategories[index]];
     final selected = visibleTabs
@@ -1031,10 +1018,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   HomeCell? _visibleCell(HomeCell cell) {
-    if (DramaFeaturePreferences.visible) return cell;
-    if (!DramaFeaturePreferences.allowsLabel(cell.name)) return null;
+    if (!Lite.allowsLabel(cell.name)) return null;
     final items = cell.items
-        .where((item) => DramaFeaturePreferences.allowsKind(item.kind))
+        .where((item) => Lite.allowsKind(item.kind))
         .toList();
     final children = [for (final child in cell.children) ?_visibleCell(child)];
     if (cell.showType != kHomeCellRank &&
@@ -1056,7 +1042,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   void _openItem(MediaItem item) {
-    if (!DramaFeaturePreferences.allowsKind(item.kind)) return;
+    if (!Lite.allowsKind(item.kind)) return;
     openBookDetail(context, item);
   }
 

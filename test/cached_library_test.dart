@@ -3,18 +3,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
-import 'package:fqapp/models/media_item.dart';
 import 'package:fqapp/services/audio_download_store.dart';
 import 'package:fqapp/services/cached_library.dart';
 import 'package:fqapp/services/chapter_cache_store.dart';
-import 'package:fqapp/services/drama_download_store.dart';
-import 'package:fqapp/services/shelf_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root;
   late ChapterCacheStore novels;
-  late HiveDramaDownloadStore videos;
   late HiveAudioDownloadStore audio;
   late CachedLibrary library;
 
@@ -22,14 +18,8 @@ void main() {
     root = await Directory.systemTemp.createTemp('cached-library-');
     Hive.init(root.path);
     novels = ChapterCacheStore();
-    videos = HiveDramaDownloadStore(directoryResolver: () async => root);
     audio = HiveAudioDownloadStore(directoryResolver: () async => root);
-    library = CachedLibrary(
-      novels: novels,
-      videos: videos,
-      audio: audio,
-      videoKinds: () => {'legacy': 'manju'},
-    );
+    library = CachedLibrary(novels: novels, audio: audio);
   });
 
   tearDown(() async {
@@ -37,37 +27,21 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  Future<File> video(
-    String id, {
-    String? kind = 'video',
-    String? series,
-  }) async {
-    final file = File('${(await videos.directory()).path}/$id.mp4');
-    await file.writeAsBytes(List.filled(16, 1));
-    await videos.ensureCatalogue(
-      CachedDrama(
-        id: series ?? id,
-        title: '视频 $id',
-        cover: '',
-        kind: kind,
-        episodes: [Chapter(itemId: id, title: id, volumeName: '')],
+  Future<void> novel() async {
+    await novels.saveBook(
+      CachedBook(
+        id: 'same',
+        title: '小说',
+        chapters: [Chapter(itemId: 'n', title: '正文', volumeName: '')],
       ),
     );
-    await videos.saveEpisode(
-      CachedEpisode(
-        seriesId: series ?? id,
-        itemId: id,
-        title: id,
-        index: 0,
-        keyHex: '',
-        height: 720,
-        variantName: '',
-        bytes: 16,
-        filePath: file.path,
-        cachedAt: 1,
-      ),
+    await novels.write(
+      bookId: 'same',
+      chapterId: 'n',
+      title: '正文',
+      text: '正文',
+      pinned: true,
     );
-    return file;
   }
 
   Future<File> sound(String tone) async {
@@ -101,56 +75,39 @@ void main() {
     return file;
   }
 
-  Future<void> novel() async {
-    await novels.saveBook(
-      CachedBook(
-        id: 'same',
-        title: '小说',
-        chapters: [Chapter(itemId: 'n', title: '正文', volumeName: '')],
-      ),
-    );
-    await novels.write(
-      bookId: 'same',
-      chapterId: 'n',
-      title: '正文',
-      text: '正文',
-      pinned: true,
-    );
-  }
-
   test(
-    'merges existing stores, keeps colliding media IDs and audio tones distinct',
+    'merges novel and audio stores, keeping colliding media IDs and tones distinct',
     () async {
       await novel();
-      await video('d');
-      await video('m', kind: 'manju');
       await sound('one');
       await sound('two');
       final snapshot = await library.load();
       expect(
         snapshot.entries.map((e) => e.item.kind),
-        unorderedEquals(['book', 'manju', 'video', 'audio', 'audio']),
+        unorderedEquals(['book', 'audio', 'audio']),
       );
-      expect(snapshot.entries.map((e) => e.key).toSet(), hasLength(5));
-      expect(snapshot.bytes, 6 + 16 + 16 + 32 + 32);
+      expect(snapshot.entries.map((e) => e.key).toSet(), hasLength(3));
+      expect(snapshot.bytes, 6 + 32 + 32);
       expect(snapshot.entries.every((e) => e.cachedIds.length == 1), isTrue);
       expect(snapshot.entries.last.firstCachedIndex, 1);
-      expect(snapshot.entries.first.chapters.single.itemId, 'n');
+      expect(
+        snapshot.entries.firstWhere((e) => e.item.kind == 'book')
+            .chapters
+            .single
+            .itemId,
+        'n',
+      );
     },
   );
 
   test(
     'filters missing and truncated files and cleans their original records',
     () async {
-      final missing = await video('gone');
-      await missing.delete();
       final truncated = await sound('one');
       await truncated.writeAsBytes([1]);
-      await video('kept', kind: 'manju');
+      await novel();
       final snapshot = await library.load();
-      expect(snapshot.entries.map((e) => e.item.id), ['kept']);
-      expect(snapshot.bytes, 16);
-      expect(await videos.episode('gone'), isNull);
+      expect(snapshot.entries.map((e) => e.item.id), ['same']);
       expect(await audio.chapter('a', toneId: 'one'), isNull);
     },
   );
@@ -189,7 +146,6 @@ void main() {
     'deletion updates item counts and byte totals without removing another tone',
     () async {
       await novel();
-      final media = await video('d');
       final one = await sound('one');
       final two = await sound('two');
       var snapshot = await library.load();
@@ -197,8 +153,8 @@ void main() {
         snapshot.entries.firstWhere((e) => e.toneId == 'one'),
       );
       snapshot = await library.load();
-      expect(snapshot.entries, hasLength(3));
-      expect(snapshot.bytes, 6 + 16 + 32);
+      expect(snapshot.entries, hasLength(2));
+      expect(snapshot.bytes, 6 + 32);
       expect(await one.exists(), isFalse);
       expect(await two.exists(), isTrue);
       for (final entry in snapshot.entries) {
@@ -207,71 +163,20 @@ void main() {
       snapshot = await library.load();
       expect(snapshot.entries, isEmpty);
       expect(snapshot.bytes, 0);
-      expect(await media.exists(), isFalse);
-    },
-  );
-
-  test(
-    'legacy type uses existing metadata and never silently claims a known type',
-    () async {
-      await video('old', kind: null, series: 'legacy');
-      await video('unknown', kind: null);
-      final snapshot = await library.load();
-      expect(
-        snapshot.entries.firstWhere((e) => e.item.id == 'legacy').item.kind,
-        'manju',
-      );
-      expect(
-        snapshot.entries.firstWhere((e) => e.item.id == 'unknown').typeUnknown,
-        isTrue,
-      );
     },
   );
 
   test(
     'one unavailable store preserves other sources and reports partial data',
     () async {
-      await video('kept');
       await sound('one');
-      final partial = CachedLibrary(
-        novels: _UnavailableNovels(),
-        videos: videos,
-        audio: audio,
-        videoKinds: () => {},
-      );
+      final partial = CachedLibrary(novels: _UnavailableNovels(), audio: audio);
       final snapshot = await partial.load();
-      expect(snapshot.entries.map((entry) => entry.item.kind), [
-        'video',
-        'audio',
-      ]);
-      expect(snapshot.bytes, 48);
+      expect(snapshot.entries.map((entry) => entry.item.kind), ['audio']);
+      expect(snapshot.bytes, 32);
       expect(snapshot.failedKinds, {'小说'});
     },
   );
-
-  test('conflicting legacy types remain explicitly unknown', () async {
-    await ShelfStore.instance.init();
-    for (final kind in ['video', 'manju']) {
-      await ShelfStore.instance.add(
-        MediaItem(
-          id: 'conflict',
-          title: '旧视频',
-          cover: '',
-          author: '',
-          badge: '',
-          ep: '',
-          kind: kind,
-        ),
-      );
-    }
-    await video('conflict', kind: null);
-    final snapshot = await CachedLibrary(
-      novels: novels,
-      videos: videos,
-      audio: audio,
-    ).load();
-    expect(snapshot.entries.single.typeUnknown, isTrue);
-  });
 }
 
 class _UnavailableNovels extends ChapterCacheStore {

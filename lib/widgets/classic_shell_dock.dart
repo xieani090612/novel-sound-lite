@@ -1,7 +1,6 @@
 // Restored from fqapp-backup@f329399 (issue #288), RootShell bottom navigation.
 // Only presentation is copied; selection and the retained tabs stay in RootShell.
 import 'dart:math' show cos, exp, sin, sqrt;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
@@ -18,17 +17,16 @@ class ClassicShellDock extends StatefulWidget {
     required this.onSelected,
     required this.overVideo,
     this.animating = false,
-    this.showDrama = true,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
   /// 短剧 tab 背后是全屏视频流：dock 按深色外观绘制并跳过实时模糊。
+  /// （精简版已无短剧，此值恒为 false。）
   final bool overVideo;
 
   final bool animating;
-  final bool showDrama;
 
   @override
   State<ClassicShellDock> createState() => _ClassicShellDockState();
@@ -81,13 +79,11 @@ class _ClassicShellDockState extends State<ClassicShellDock> {
 
   static const _allItems = [
     (LucideIcons.house, '首页'),
-    (LucideIcons.clapperboard, '短剧'),
     (LucideIcons.library_big, '书架'),
     (LucideIcons.circle_user_round, '我的'),
   ];
 
-  List<(IconData, String)> get _items =>
-      widget.showDrama ? _allItems : [_allItems[0], _allItems[2], _allItems[3]];
+  List<(IconData, String)> get _items => _allItems;
 
   /// 背景块的连续项序号（欠阻尼弹簧驱动，松手回弹带过冲）。
   final ValueNotifier<double> _selection = ValueNotifier(0);
@@ -444,15 +440,8 @@ class _ClassicShellDockState extends State<ClassicShellDock> {
                 ),
                 child: ClipRSuperellipse(
                   borderRadius: borderRadius,
-                  child:
-                      eink ||
-                          (widget.showDrama && widget.selectedIndex == 1) ||
-                          oled
-                      ? bar
-                      : BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                          child: bar,
-                        ),
+                  // 精简版去除模糊：底板直接绘制，不叠加 BackdropFilter。
+                  child: bar,
                 ),
               ),
             ),

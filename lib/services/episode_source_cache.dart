@@ -42,9 +42,7 @@ class EpisodeSource {
   /// Backend request sequence used to correlate the Rust source trace.
   final String? sourceTraceId;
 
-  /// 这一档的流编码,由 Rust 核心标注(issue #466)。`''` = 正常可解码;
-  /// `bytevc2` = 只有自带转码器的客户端能播(核心只在请求带 `transcode=1`
-  /// 时才可能回这个值)。判定与转码见 `bytevc2_transcode.dart`。
+  /// 这一档的流编码，由 Rust 核心标注（issue #466）。`''` = 正常可解码。
   final String codec;
 
   const EpisodeSource(
@@ -130,7 +128,7 @@ final _qualityName = RegExp(r'(4K|2K|\d{3,4}P)', caseSensitive: false);
 /// Best-effort recovery for records written before `qualityHeight` existed.
 /// Portrait dimensions and encoded names are safe to map; ambiguous raw
 /// heights remain unknown.
-int? legacyDramaQualityHeight({
+int? legacyQualityHeight({
   required int rawHeight,
   required String variantName,
 }) {

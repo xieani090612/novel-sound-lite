@@ -10,7 +10,6 @@ import 'package:fqapp/services/library_store.dart';
 import 'package:fqapp/services/shelf_group_store.dart';
 import 'package:fqapp/services/shelf_store.dart';
 import 'package:fqapp/services/shelf_view_store.dart';
-import 'package:fqapp/widgets/wenku/archive_shelf.dart';
 
 import 'support/fakes.dart';
 
@@ -65,11 +64,11 @@ void main() {
         findsOneWidget,
         reason: '$mode 容器',
       );
-      final hasShelf = mode == 'shelf' || mode == 'shelfGrid';
+      // 精简版不渲染立体书架：任何版式都不出现 carousel。
       expect(
         find.byKey(const ValueKey('archive-shelf-carousel')),
-        hasShelf ? findsOneWidget : findsNothing,
-        reason: '$mode 立体书架',
+        findsNothing,
+        reason: '$mode 无立体书架',
       );
       if (mode == 'list') {
         expect(find.byKey(const ValueKey('shelf-book-book:a')), findsOneWidget);
@@ -208,29 +207,6 @@ void main() {
     await tester.tap(find.byKey(const Key('shelf-clear-filters')));
     await tester.pumpAndSettle();
     expect(_rowKeys(tester), hasLength(2));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('编辑态冻结立体书架拖拽并进入选择模式', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(400, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    setSingleChapterPrefs({'shelfLayout': 'shelf'});
-    ShelfViewStore.instance.resetForTest();
-    await tester.runAsync(() async {
-      await ShelfStore.instance.add(_item('a', title: '甲书'));
-      await ShelfStore.instance.add(_item('b', title: '乙书'));
-    });
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    final carousel = find.byType(ArchiveFileCarousel);
-    expect(carousel, findsOneWidget);
-    await tester.longPress(carousel);
-    await tester.pumpAndSettle();
-    expect(find.text('已选择 1 本'), findsOneWidget);
-    final widget = tester.widget<ArchiveFileCarousel>(carousel);
-    expect(widget.interactive, isFalse);
-    expect(widget.selecting, isTrue);
     expect(tester.takeException(), isNull);
   });
 

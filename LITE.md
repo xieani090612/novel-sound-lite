@@ -1,97 +1,91 @@
-# 精简版（lite 分支）
+# 什锦铺 Lite
 
-本分支是 [什锦铺](https://github.com/ch6vip/novel-sound) 的个人精简版，目标：
+精简版分支。与上游 `ch6vip/novel-sound` 保持可合并，裁剪通过开关 + 删除短剧代码两层完成。
 
-- **只发 Android**。
-- 保留：首页、搜索、书架、TXT/EPUB 阅读、听书（系统朗读 + 有声书）、离线缓存、本地备份恢复。
-- 去掉：短剧 / 漫剧 / 视频流、漫画、AI 阅读优化、书源插件、多端同步、主题包、桌面端外壳。
+## 定位
 
-## 裁剪入口
-
-所有开关集中在 [`lib/lite/lite_features.dart`](lib/lite/lite_features.dart)：
-
-| 开关 | 控制的功能 | 当前状态 |
-| --- | --- | --- |
-| `kLiteBuild` | 编译期总开关，`--dart-define=LITE=false` 切回完整版 | 已落地 |
-| `Lite.dramaEnabled` | 短剧 / 漫剧 / 视频流 | 已落地（复用上游关闭路径） |
-| `Lite.comicEnabled` | 漫画（`manga` 类目） | 已落地（搜索 / 详情过滤） |
-| `Lite.aiEnabled` | AI 阅读优化 | 已隐藏设置入口 |
-| `Lite.pluginsEnabled` | 书源插件 | 已隐藏设置入口 |
-| `Lite.syncEnabled` | 多端同步 | 已隐藏设置入口 |
-| `Lite.themePackagesEnabled` | 主题包 / 主题库 | **未接入** |
-| `Lite.desktopEnabled` | 桌面端外壳 | 未接入（Android 构建本来就编译不到） |
-
-> 约定 1：裁剪只改「入口与默认值」，不删数据层。数据层删掉后每次合并上游都会撞大范围冲突，得不偿失。
->
-> 约定 2：开关是**运行时 getter**，不是 const。原因是上游 500 多个测试按完整功能写死
-> （设置页必须有「短剧设置」、底部必须有四个入口），`test/flutter_test_config.dart`
-> 里调用 `Lite.debugForceFullFeatures()` 让它们照常通过；正式构建仍然是精简版。
-
-## 已落地的改动
-
-1. **短剧默认关闭**（`services/drama_feature_preferences.dart`）
-   上游本来就有完整的关闭路径：首页分类、卡片、排行、搜索类目、详情页入口、底部 tab
-   都会跟着过滤，全仓 87 处引用。精简版直接把 `enabled` 钉成 `false`，并忽略历史保存值。
-
-2. **漫画过滤**（`pages/search_page.dart`、`pages/detail_page.dart`）
-   `manga` 类目不进入搜索结果、不能进详情。阅读器 / 缓存里的旧漫画仍可打开，属于
-   已知遗留（见下）。
-
-3. **设置项隐藏**（`pages/settings_page.dart`）
-   AI 阅读优化、短剧设置、多端同步、书源插件四类入口在精简版不出现。
-
-4. **CI 只跑 Android**（`.github/workflows/android-apk.yml`）
-   `push.branches` 增加 `lite`，推上去就跑 `flutter analyze` + 测试分片 + 出 APK。
-
-5. **测试兼容**（`test/flutter_test_config.dart`）
-   测试统一按完整功能运行，上游测试不用改；精简版自己的测试可以调用
-   `Lite.debugForceFullFeatures()` 之前的状态来验证裁剪结果。
-
-## 下一轮要做
-
-- [ ] 主题包入口：`pages/theme_page.dart` 的「导入主题包 / 主题库」按 `Lite.themePackagesEnabled` 隐藏。
-- [ ] 漫画遗留：`pages/cached_book_reader.dart`、`pages/comic_reader_page.dart` 的入口与缓存列表。
-- [ ] 真正减重：`lib/services/ai_reading/`（11.5k 行）、`lib/pages/ai_reading/`（11.3k 行）、
-      `services/sync/`、`pages/plugin_*`、`services/plugin_*` 在确认不再合并上游对应提交后整块删除。
-- [ ] 平台目录：`ios/`、`windows/`、`linux/`、`macos/`、`packaging/arch/` 与
-      `ios.yml`、`ios-plugin-verify.yml`、`linux.yml`、`macos.yml`、`windows.yml` 删除。
-      注意这一步会跟上游冲突（上游仍在维护这些目录），建议放到最后、单独一个提交。
-- [ ] 应用名改为「什锦铺 Lite」，`versionName` 加后缀，便于和原版区分。
-      **不要改 `applicationId`**：预编译核心里的 JNI 符号绑定 `com.fqapp.fqapp`，改了会加载失败。
-- [ ] 图标、README、`pubspec.yaml` 的 description 换成精简版说法。
+只保留 **首页 / 搜索 / 书架 / 阅读 / 听书**。短剧（含漫剧、视频）已从代码中整体删除，不存在任何开启路径。
 
 ## 构建
 
-CI（推荐，手机上不用装工具链）：
+```bash
+# 精简版（默认）
+flutter build apk --release --target-platform android-arm,android-arm64
 
-1. 推送到 `lite` 分支。
-2. GitHub Actions → Android APK → Artifacts 取 APK。
-3. fork 里拿不到上游的签名 secrets，构建会自动降级成未签名包；要直接装手机，
-   需要本地签名，或在仓库 Settings → Secrets 里配自己的 keystore。
+# 切回完整功能（除短剧外全部恢复）
+flutter build apk --release --dart-define=LITE=false
+```
 
-本地构建（需要 Flutter 3.50.0 / Dart ^3.12.2 / Android SDK）：
+`--dart-define=LITE=false` 只影响 `Lite.*` 开关；短剧代码已删除，无法通过它恢复。
+
+v7a（armeabi-v7a）与 arm64-v8a 的预编译核心都在 `prebuilt/core/`，`android/app/build.gradle.kts` 已按 ABI 拷贝，直接用上面的 `--target-platform` 即可。
+
+## 开关
+
+唯一入口：`lib/lite/lite_features.dart`。
+
+| 开关 | 精简版 | 说明 |
+| --- | --- | --- |
+| `Lite.dramaEnabled` | 恒 false | 短剧代码已删除 |
+| `Lite.comicEnabled` | false | 漫画（manga）隐藏 |
+| `Lite.aiEnabled` | false | AI 阅读优化入口隐藏 |
+| `Lite.pluginsEnabled` | false | 书源插件入口隐藏 |
+| `Lite.syncEnabled` | false | 多端同步入口隐藏 |
+| `Lite.themePackagesEnabled` | false | 主题包入口隐藏（未接入） |
+| `Lite.blurEnabled` | false | 全局关闭模糊 |
+| `Lite.reduceMotion` | true | 全局减弱动效 |
+| `Lite.shelf3dEnabled` | false | 不渲染立体书架 |
+
+`Lite.allowsKind()` 过滤内容类型（`manga` / `video` / `manju`），`Lite.allowsLabel()` 过滤分类文案（短剧 / 漫剧 / 视频 / 看剧 / 有声漫画）。
+
+## 已落地的裁剪
+
+### 1. 短剧整体删除
+
+删除 91 个文件：`drama_page`、`player_page`（含 5 个 part）、`series_detail_page`、`cached_dramas_page`、`drama_download_*`、`video_player_chrome`、`widgets/player/`（36 个）、`widgets/series_detail/`（9 个）、`windows_hongguo_*`、`playlet_*`、`drama_feature_preferences` 等。
+
+配套清理：
+- 底部 dock 从 4 入口改为 3 入口（首页 / 书架 / 我的），`showDrama` 参数全部移除。
+- 书架 tab 从 4 个减为 3 个（书架 / 浏览历史 / 已缓存），收藏 tab 及 `_CollectionTypeFilter` 删除。
+- 设置页移除「短剧设置」整组、播放页布局、视频解码器、短剧离线缓存入口。
+- 「我的」页离线缓存入口直接进小说缓存，不再弹类型选择。
+- `api_client` 移除剧评 / 弹幕 / 热评 / 剧集详情 / 批量详情 / 相关剧集接口。
+- 删除 177 个短剧专属测试，改写 12 个共享测试。
+
+### 2. 去除模糊
+
+- 新增 `lib/widgets/lite_backdrop.dart`：`Lite.blurEnabled` 为 false 时直接返回 child，连 `BackdropFilter` 的 saveLayer 都不创建。
+- `GlassAppearance.of()` 在精简版下把 blur 归零，玻璃面板 / 滚动边缘 / 遮罩全部退化为纯色底板。
+- 阅读器经典面板、浮动工具栏、主题背景图模糊全部走 `LiteBackdrop` 或开关判断。
+- `classic_shell_dock` 的 `BackdropFilter` 直接删除。
+
+### 3. 简化动效
+
+- `PerformancePreferences.allows()` 在精简版下对所有特效返回 false（玻璃折射、背景模糊、边缘模糊、过渡动效、动态图标、立体书架）。
+- `WenkuScope` 强制 `disableAnimations: true`。
+- `MaterialApp.builder` 在根部包一层 `MediaQuery(disableAnimations: true)`，路由推入 / 弹出 / 页面切换全部直接落位。
+
+### 4. 简化书架界面
+
+- 删除书架类型筛选 chips（全部 / 小说 / 漫画 / 短剧 / 漫剧 / 听书）。
+- 删除缓存页类型筛选与分组标题。
+- `_effectiveMode` 强制平面版式：`shelfList` → `list`，`shelfGrid` → `grid`。
+- 立体书架（`ArchiveFileCarousel`、`archive_shelf.dart`、`ArchiveShelfEntry`）整体删除。
+- 视图弹层只保留「列表 / 宫格」与宫格密度，删除立体书架参数（最少本数、最多本数、重复填充）。
+
+## 与上游合并
+
+上游很活跃，合并时按下面规则处理：
+
+1. **数据层不删**：`ShelfViewStore`、`BookShelfPreferences`、`shelf3d` 等持久化字段保留，只是不读取 / 不渲染。删掉会让每次合并都产生冲突。
+2. **冲突文件**：`lib/main.dart`、`lib/pages/settings_page.dart`、`lib/pages/library_*.dart`、`lib/widgets/shell_dock.dart`。处理方式是取上游内容，再把手写的 `Lite.*` 条件包回去。
+3. **已删除文件的上游改动**：直接忽略（短剧相关），不要尝试合并回来。
+
+## 测试
+
+`test/flutter_test_config.dart` 统一调用 `Lite.debugForceFullFeatures()`，让上游测试跑完整功能（漫画 / AI / 同步等）。短剧测试已删除，无法恢复。
 
 ```bash
-flutter pub get --enforce-lockfile
 flutter analyze --no-pub
-flutter build apk --release --dart-define=LITE=true
+flutter test --no-pub
 ```
-
-`--dart-define=LITE=false` 可以临时构建完整功能版做对照，不用切换分支。
-
-## 合并上游
-
-```bash
-git remote add upstream https://github.com/ch6vip/novel-sound.git   # 只需一次
-git fetch upstream
-git merge upstream/master
-```
-
-预期冲突点（都很小）：
-
-- `lib/pages/settings_page.dart`：被 `if (Lite.xxxEnabled)` 包起来的设置项。
-- `lib/pages/search_page.dart` / `lib/pages/detail_page.dart`：`liteAllowsKind(...)` 串联处。
-- `lib/services/drama_feature_preferences.dart`：`load()` 里的精简版短路。
-- `.github/workflows/android-apk.yml`：`branches` 列表。
-
-冲突处理原则：上游改了内容就取上游，再把手写的 `Lite.*` 条件包回去。

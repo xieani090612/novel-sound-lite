@@ -29,7 +29,6 @@ import 'package:fqapp/widgets/home/home_chip.dart';
 import 'package:fqapp/widgets/home/home_design.dart';
 import 'package:fqapp/widgets/shelf/shelf_collection_view.dart';
 import 'package:fqapp/widgets/shelf/shelf_design.dart';
-import 'package:fqapp/widgets/wenku/archive_shelf.dart';
 import 'package:fqapp/widgets/wenku/book_collection_layout.dart';
 import 'package:fqapp/widgets/wenku/shelf_toolbar.dart';
 import 'package:fqapp/widgets/wenku/wenku_archive.dart';
@@ -635,7 +634,6 @@ void main() {
         expect(find.text('5/20'), findsOneWidget);
         expect(find.text('第5章 · 共20章'), findsOneWidget);
         expect(find.byType(ArchiveMasthead), findsNothing);
-        expect(find.byType(ArchiveFileCarousel), findsNothing);
         expect(find.byType(ShelfToolbar), findsNothing);
         expect(find.byType(ShelfCollectionView), findsNothing);
         expect(ShelfViewStore.instance.mode, BookCollectionMode.shelfGrid);
@@ -783,15 +781,13 @@ void main() {
           style.value = const AppStyleTokens.archive();
           await pumpReaderAndSettle(tester);
           expect(tester.state(find.byType(LibraryPage)), same(state));
-          expect(find.byType(ArchiveFileCarousel), findsOneWidget);
           expect(ShelfViewStore.instance.state.density, density);
           expect(ShelfViewStore.instance.mode, BookCollectionMode.shelfGrid);
           style.value = const AppStyleTokens.classic();
           await pumpReaderAndSettle(tester);
           expect(tester.state(find.byType(LibraryPage)), same(state));
           expect(ClassicShelfLayout.instance.value, layout);
-          expect(find.byType(ArchiveFileCarousel), findsNothing);
-        }
+          }
         await pumpReaderWidget(tester, const SizedBox.shrink());
         ClassicShelfLayout.instance.resetForTest();
         await pumpReaderWidget(tester, _app(style));
@@ -1068,7 +1064,6 @@ void main() {
       style.value = const AppStyleTokens.archive();
       await pumpReaderAndSettle(tester);
       expect(find.byKey(const Key('shelf-group-chip')), findsNothing);
-      expect(find.byType(ArchiveFileCarousel), findsOneWidget);
       expect(ShelfViewStore.instance.categoryOf(ShelfTabScope.shelf), group);
 
       style.value = const AppStyleTokens.classic();

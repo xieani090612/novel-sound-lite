@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../lite/lite_features.dart';
+
 enum PerformanceEffect {
   glass('performanceGlass', '液态玻璃折射', '关闭后使用奶白色轻量底板'),
   blur('performanceBlur', '背景模糊', '玻璃底板和封面背景的实时模糊'),
@@ -24,7 +26,22 @@ class PerformancePreferences {
   final bool enabled;
   final Set<PerformanceEffect> effects;
 
-  bool allows(PerformanceEffect effect) => !enabled || effects.contains(effect);
+  /// 精简版把这些重特效一律按「关闭」处理：玻璃折射、背景模糊、滚动边缘
+  /// 模糊、过渡动效、动态图标、立体书架全部不跑，等于常驻一个最省的预设。
+  /// 用户在完整版里保存的偏好不会被改写，只是精简版不读取它们。
+  bool allows(PerformanceEffect effect) {
+    if (Lite.isLite) {
+      return switch (effect) {
+        PerformanceEffect.glass ||
+        PerformanceEffect.blur ||
+        PerformanceEffect.edgeBlur ||
+        PerformanceEffect.motion ||
+        PerformanceEffect.animatedIcons ||
+        PerformanceEffect.shelf3d => false,
+      };
+    }
+    return !enabled || effects.contains(effect);
+  }
   bool get glass => allows(PerformanceEffect.glass);
   bool get blur => allows(PerformanceEffect.blur);
   bool get edgeBlur => allows(PerformanceEffect.edgeBlur);

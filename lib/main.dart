@@ -31,11 +31,11 @@ import 'src/rust/frb_generated.dart';
 import 'services/linux_platform.dart';
 import 'services/ios_platform.dart';
 
+import 'lite/lite_features.dart';
 import 'pages/home_page.dart';
 import 'pages/api_service_page.dart';
 import 'pages/audio_page.dart';
 import 'pages/cached_books_page.dart';
-import 'pages/drama_page.dart';
 import 'pages/library_page.dart';
 import 'pages/mine_page.dart';
 import 'pages/theme_page.dart';
@@ -52,13 +52,9 @@ import 'services/ai_reading/ai_controller.dart';
 import 'services/sync/multi_device_sync_service.dart';
 import 'services/audio_download_store.dart';
 import 'services/audio_floating_routes.dart';
-import 'services/drama_cache_preferences.dart';
 import 'services/audio_preferences.dart';
-import 'services/drama_feature_preferences.dart';
-import 'services/player_panel_preferences.dart';
 import 'services/player_preferences.dart';
 import 'services/pip_service.dart';
-import 'services/player_layout_preferences.dart';
 import 'services/backend_service.dart';
 import 'services/boss_key_preferences.dart';
 import 'services/boss_key_service.dart';
@@ -66,9 +62,6 @@ import 'services/playback_hotkey_service.dart';
 import 'services/network_proxy_preferences.dart';
 import 'services/digg_store.dart';
 import 'services/legacy_encrypted_hive_migration.dart';
-import 'services/drama_channel_preferences.dart';
-import 'services/drama_download_store.dart';
-import 'services/drama_downloader.dart';
 import 'services/fair_memory.dart';
 import 'services/connectivity_status.dart';
 import 'services/home_feed_cache.dart';
@@ -76,9 +69,7 @@ import 'services/haptic_preferences.dart';
 import 'services/library_store.dart';
 import 'services/legacy_ui_notice.dart';
 import 'services/rank_cache.dart';
-import 'services/player_style_config.dart';
-import 'services/short_series_font_scale.dart';
-import 'services/playlet_share.dart';
+import 'services/share_bridge.dart';
 import 'services/poster_cache.dart';
 import 'services/shelf_group_store.dart';
 import 'services/shelf_store.dart';
@@ -92,7 +83,6 @@ import 'widgets/lazy_indexed_stack.dart';
 import 'widgets/app_ui/app_ui_scope.dart';
 import 'widgets/dock_auto_hide.dart';
 import 'widgets/shell_dock.dart';
-import 'widgets/unsupported_feature_page.dart';
 import 'widgets/home/home_design.dart';
 import 'widgets/home/home_skeleton.dart';
 import 'widgets/home/classic_home_skeleton.dart';
@@ -167,9 +157,8 @@ Future<void> _prepareRuntime() async {
   // 帧耗时采样（debug/profile）：真机上唯一能拿到 UI/raster 拆分的手段。
   // release 里 install() 直接返回，不产生任何开销。
   FrameStats.install();
-  // 短剧分享的「系统分享」走 Android 的 Intent.ACTION_SEND
-  //（官方同一条路径）。桥不可用时 PlayletShare 自动降级为复制链接，
-  // 不会把失败说成成功。
+  // 系统分享走 Android 的 Intent.ACTION_SEND（官方同一条路径）。
+  // 桥不可用时 SharePlusLite 返回「未调起」，不会把失败说成成功。
   // 插件回 false 表示没能调起选择器（没有可分享的应用），必须原样返回：
   // 「调不起来」与「已分享」是两件事。
   SharePlusLite.handler = ({required title, required text}) async {
@@ -195,7 +184,6 @@ Future<void> _prepareRuntime() async {
             } catch (error, stack) {
               AppLog.w('exit', '退出前注销全局播放快捷键失败', error: error, stack: stack);
             }
-            DramaDownloader.instance.pauseAll();
             AudioDownloader.instance.pauseAll();
             await FairMemoryService.instance.flushForExit();
             try {
@@ -283,21 +271,10 @@ Future<void> _loadLocalData() async {
       await RankCache.instance.warmUp();
       // RankCache 自己把「不可用」当成「没有缓存」处理。
     }),
-    // 官方播放页开关（PlayerBottomStyleConfig / 清屏反转 / 横屏锁）随同一份
-    // 运行时配置读取；读不到就用默认值，不能拖住启动。
-    PlayerStyleConfig.load(),
-    // 官方播放页字号档（jk3/b 的 SP）同理：读失败回标准档，不拖启动。
-    ShortSeriesFontScale.load(),
     // 解码器偏好必须先进内存：`NativePlayer.create` 在起播路径上直接读它，
     // 不能在那里再 await 读盘（见 DecoderPreferenceCache 的说明）。
     optional(DecoderPreferenceCache.load),
-    // 播放器独立音量同理：起播与解除静音直接读内存里的档位。
-    optional(PlayerPanelPreferences.loadVolumeLevel),
-    // 离线缓存的记录箱启动即打开：播放器的离线命中只在 box 就绪时才查
-    // （避免运行中途首次 openBox 失败产生游离异步错误）。可选数据，失败
-    // 只退化为「本会话不查离线」。
-    optional(HiveDramaDownloadStore.instance.warmUp),
-    // 听书音频离线记录箱：与短剧箱分开，同样只在就绪时才查离线命中。
+    // 听书音频离线记录箱：启动即打开，只在就绪时才查离线命中。
     optional(HiveAudioDownloadStore.instance.warmUp),
     // AI 设置/缓存/反馈箱：失败只让 AI 功能退化，不能拖住阅读。
     optional(AiReadingController.instance.init),
@@ -319,9 +296,6 @@ Future<void> _loadLocalData() async {
       await sync.initialize();
     }),
   );
-  // 短剧「边看边往后缓存」的开关与集数：同一条装配链里读，避免播放页
-  // 起来时还没加载完、拿默认值把用户关掉的开关又打开。
-  unawaited(DramaCachePreferences.instance.load());
   // 桌面端老板键偏好与全局热键监听：可选能力，失败只退化为未启用。
   if (isMediaDesktop) {
     unawaited(
@@ -337,10 +311,6 @@ Future<void> _loadLocalData() async {
   try {
     Connectivity().onConnectivityChanged.listen((results) {
       final view = foldConnectivity(results);
-      DramaDownloader.instance.updateConnectivity(
-        online: view.online,
-        metered: view.metered,
-      );
       AudioDownloader.instance.updateConnectivity(
         online: view.online,
         metered: view.metered,
@@ -358,8 +328,6 @@ Future<void> _loadLocalData() async {
   FairMemoryService.instance.init();
   final sp = await spFuture;
   await StartupFailure.run(StartupStage.sharedPreferences, () {
-    // Apply the saved visibility before any shell pages mount.
-    DramaFeaturePreferences.instance.load(sp);
     // Note: Optional preference schemas cannot block local data startup; see
     // .agents/notes/implemented/bug-fix/2026-09-17-persistent-data-and-web-cancellation.md.
     final savedTheme = sp.get(themeModeKey);
@@ -374,12 +342,6 @@ Future<void> _loadLocalData() async {
         sp.get(themeTransitionEnabledKey) is bool
         ? sp.getBool(themeTransitionEnabledKey)!
         : true;
-    // 播放页布局（短剧上下分屏/左右分栏）同样是可选偏好：读不到退化为
-    // 沉浸式，不阻塞启动。
-    PlayerLayoutPreferences.load(sp.getString(PlayerLayoutPreferences.key));
-    // 短剧分区上次停在哪个频道（官方 SP `last_tab_type`）：同样只读一次，
-    // 页面在 initState 同步取用，首帧不会先闪「推荐」。
-    DramaChannelPreferences.load(sp);
   });
 }
 
@@ -492,13 +454,23 @@ class _FqAppState extends State<FqApp> {
                       ],
                       builder: (context, child) {
                         final palette = HomePalette.of(context);
+                        // 精简版全局减弱动效：路由推入/弹出、页面切换、
+                        // 菜单伸展全部直接落位，不跑过渡动画。
+                        final root = Lite.reduceMotion
+                            ? MediaQuery(
+                                data: MediaQuery.of(
+                                  context,
+                                ).copyWith(disableAnimations: true),
+                                child: child ?? const SizedBox.shrink(),
+                              )
+                            : child ?? const SizedBox.shrink();
                         final playback = AudioPlaybackScope(
                           key: _audioScopeKey,
                           navigatorKey: _navigatorKey,
                           recentListen: _loadRecentListenWhenReady,
                           child: TabletLayout(
                             preference: TabletPreferences.instance.enabled,
-                            child: child ?? const SizedBox.shrink(),
+                            child: root,
                           ),
                         );
                         // One live presentation scope above the root Navigator,
@@ -895,9 +867,8 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
   );
 
   /// 盖在 RootShell 之上的路由的动画监听：子路由 pop 回 RootShell 时把
-  /// dock 强制露出（对齐 PiliPlus 的 didPopNext）。
-  /// 约定与 [VideoPlayerChrome] 一致：不引入全局 RouteObserver，而是订阅
-  /// 本页的 secondaryAnimation，测试里裸 MaterialApp 也能生效。
+  /// dock 强制露出（对齐 PiliPlus 的 didPopNext）。不引入全局 RouteObserver，
+  /// 而是订阅本页的 secondaryAnimation，测试里裸 MaterialApp 也能生效。
   late final DockRouteReveal _dockReveal = DockRouteReveal(_dockAutoHide);
 
   /// 上一次「重复点击底部首页 tab」的时间，用于 800ms 防抖。
@@ -913,7 +884,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
   /// 首页头部是普通 sliver（不是折叠 AppBar），把 offset 归零即等价，吸顶的
   /// 分类栏会自己重新吸住。
   void _selectTab(int index) {
-    if (index == 1 && !DramaFeaturePreferences.instance.enabled.value) return;
     // 切 tab 是「回到入口」的明确动作：dock 收起时用户够不到它，必须在
     // 这类操作里无条件露出（与 DockAutoHide.reveal 的约定一致）。
     _dockAutoHide.reveal();
@@ -996,23 +966,9 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
           cueLoader: ApiClient.instance.searchCue,
         );
       case 1:
-        // iOS 首版没有原生播放器实现：把短剧页换成「暂不支持」占位，
-        // 避免进入播放页时触发缺失的 fqapp/native_player 通道。
-        return supportsVideoPlayback
-            ? const DramaPage()
-            : const UnsupportedFeaturePage(
-                icon: LucideIcons.clapperboard,
-                title: '短剧暂不支持',
-                description: '当前平台没有内置视频播放器。搜书、书架和阅读可以正常使用。',
-              );
-      case 2:
-        // 空书架上的「去书城找书」切回首页 tab；收藏空态的「找短剧」
-        // 切到短剧 tab。
+        // 空书架上的「去书城找书」切回首页 tab。
         return LibraryPage(
           onBrowse: () => _selectTab(0),
-          onFindDrama: DramaFeaturePreferences.instance.enabled.value
-              ? () => _selectTab(1)
-              : null,
         );
       default:
         return const MinePage();
@@ -1024,21 +980,11 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    // 短剧频道在推荐（视频流）与浅色页之间切换时，悬浮 dock 和系统导航栏
-    // 要跟着换肤，所以停在壳层的 build 里监听。
-    dramaLightPageNotifier.addListener(_onDramaChromeChanged);
     // 墨水屏切换后重建壳层:部分子组件据此降级动效。
     einkModeNotifier.addListener(_onEinkModeChanged);
     // 初始可见页：页面据此决定是否暂停播放器/定时器。
     shellVisibleTab.value = _index;
-    DramaFeaturePreferences.instance.enabled.addListener(
-      _onDramaFeatureChanged,
-    );
     _startBackend();
-  }
-
-  void _onDramaChromeChanged() {
-    if (mounted) setState(() {});
   }
 
   void _onEinkModeChanged() {
@@ -1063,26 +1009,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
   bool _onShellUserScroll(UserScrollNotification notification) {
     _dockAutoHide.handleUserScroll(notification);
     return false;
-  }
-
-  void _onDramaFeatureChanged() {
-    if (!mounted) return;
-    final enabled = DramaFeaturePreferences.instance.enabled.value;
-    if (!enabled && desktopTab.value == 1) desktopTab.value = 0;
-    setState(() {
-      _tabCache.remove(2);
-      if (enabled) return;
-      _visitedTabs.remove(1);
-      _tabCache.remove(1);
-      if (_index == 1 || _premount == 1) {
-        ++_premountGeneration;
-        if (_index == 1) _index = 0;
-        _premount = null;
-        _pageFrom = _index.toDouble();
-        _pageMotion.value = 1;
-        shellVisibleTab.value = _index;
-      }
-    });
   }
 
   Future<void> _startBackend() async {
@@ -1162,11 +1088,7 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    dramaLightPageNotifier.removeListener(_onDramaChromeChanged);
     einkModeNotifier.removeListener(_onEinkModeChanged);
-    DramaFeaturePreferences.instance.enabled.removeListener(
-      _onDramaFeatureChanged,
-    );
     _dockReveal.detach();
     _homeScroll.dispose();
     _dockAutoHide.dispose();
@@ -1192,15 +1114,8 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
             index: index,
             children: [
               HomePage(cueLoader: ApiClient.instance.searchCue),
-              if (DramaFeaturePreferences.instance.enabled.value)
-                const DramaPage()
-              else
-                const SizedBox.shrink(),
               LibraryPage(
                 onBrowse: () => desktopTab.value = 0,
-                onFindDrama: DramaFeaturePreferences.instance.enabled.value
-                    ? () => desktopTab.value = 1
-                    : null,
               ),
               const MinePage(),
             ],
@@ -1209,7 +1124,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
       );
     }
     final tablet = TabletLayout.activeOf(context);
-    final showDrama = DramaFeaturePreferences.instance.enabled.value;
     AudioFloatingRouteScope.configure(
       context,
       hidden: _index == 1,
@@ -1217,21 +1131,14 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
     );
     final palette = HomePalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isDramaTab = _index == 1;
-    // 短剧的推荐频道压在全屏视频流上，dock 用深色玻璃；看剧/漫剧/最近/收藏
-    // 是浅色页，dock 跟主题走，否则浅色外观下页面是奶白、dock 还是黑的。
-    final dramaOnVideo = isDramaTab && !dramaLightPageNotifier.value;
-    // 系统导航栏（Android 底部系统自绘的那条）按当前画布取色。Flutter 的
-    // light / dark 两套预设都把它写成纯黑底 + 白图标，浅色页面下会在最底部
-    // 留一条突兀的黑带；短剧只有视频流（推荐）背后是视频，仍用黑。
-    final lightSystemIcons = dramaOnVideo || isDark;
+    // 精简版没有全屏视频流页，dock 与系统导航栏始终跟随主题取色。
+    final lightSystemIcons = isDark;
     return Scaffold(
       extendBody: true,
-      // 状态栏图标亮度挂在壳层、按选中 tab 切换：短剧页是黑底视频流（官方
-      // SeriesMallFragment 的透明顶栏直接压在 feed 上），深色图标在黑底上
-      // 整条状态栏都看不见，必须浅色；其余三页浅色底用深色。样式放壳层而不是
-      // 各页内部，是因为 IndexedStack 里未选中的页不参与绘制，页内
-      // AnnotatedRegion 切走后会残留上一个页的样式。
+      // 状态栏图标亮度挂在壳层、按选中 tab 切换：深色画布用浅色图标，
+      // 浅色画布用深色图标。样式放壳层而不是各页内部，是因为 IndexedStack
+      // 里未选中的页不参与绘制，页内 AnnotatedRegion 切走后会残留上一个页
+      // 的样式。
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value:
             (lightSystemIcons
@@ -1239,20 +1146,15 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
                     : SystemUiOverlayStyle.dark)
                 .copyWith(
                   // 状态栏显式铺成画布色：透明状态栏在 Android 10+ 会被系统
-                  // 叠一层对比度黑纱，奶白画布会被压成灰带。短剧视频流仍透明。
-                  statusBarColor: dramaOnVideo
-                      ? Colors.transparent
-                      : palette.canvas,
-                  systemNavigationBarColor: dramaOnVideo
-                      ? Colors.black
-                      : (!tablet && palette.isMinimal
-                            ? palette.surface
-                            : palette.canvas),
-                  systemNavigationBarDividerColor: dramaOnVideo
-                      ? Colors.black
-                      : (!tablet && palette.isMinimal
-                            ? palette.surface
-                            : palette.canvas),
+                  // 叠一层对比度黑纱，奶白画布会被压成灰带。
+                  statusBarColor: palette.canvas,
+                  systemNavigationBarColor: (!tablet && palette.isMinimal
+                      ? palette.surface
+                      : palette.canvas),
+                  systemNavigationBarDividerColor: (!tablet &&
+                          palette.isMinimal
+                      ? palette.surface
+                      : palette.canvas),
                   systemNavigationBarIconBrightness: lightSystemIcons
                       ? Brightness.light
                       : Brightness.dark,
@@ -1265,7 +1167,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
               TabletNavigation(
                 selected: _index,
                 onSelected: _selectTab,
-                showDrama: showDrama,
               ),
             Expanded(
               key: const ValueKey('root-tab-content'),
@@ -1283,7 +1184,7 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
                             key: const ValueKey('root-page-stack'),
                             fit: StackFit.expand,
                             children: [
-                              for (var i = 0; i < 4; i++)
+                              for (var i = 0; i < 3; i++)
                                 if (_visitedTabs.contains(i))
                                   KeyedSubtree(
                                     key: ValueKey('root-tab-$i'),
@@ -1339,11 +1240,10 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
               child: ShellDock(
                 selectedIndex: _index,
                 onSelected: _selectTab,
-                overVideo: dramaOnVideo,
+                overVideo: false,
                 staticMaterial: shellDockStaticMaterial(
-                  overVideo: dramaOnVideo,
+                  overVideo: false,
                 ),
-                showDrama: DramaFeaturePreferences.instance.enabled.value,
               ),
             ),
     );

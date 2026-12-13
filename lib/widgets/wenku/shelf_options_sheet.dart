@@ -24,10 +24,7 @@
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
-import '../../models/shelf_view_state.dart';
-import '../shelf/shelf_feedback.dart';
 import 'book_collection_layout.dart';
 import 'src/app_text.dart';
 import 'wenku_archive.dart';
@@ -37,9 +34,7 @@ import 'wenku_reveal.dart';
 import 'wenku_segments.dart';
 
 /// Region-specific view sheets never change the other region's presentation.
-enum ShelfViewTarget { all, shelf, collection }
-
-/// Shared view controls for the shelf and collection tabs.
+/// Shared view controls for the shelf: layout and grid density.
 class ShelfViewOptions extends StatelessWidget {
   const ShelfViewOptions({
     super.key,
@@ -47,21 +42,13 @@ class ShelfViewOptions extends StatelessWidget {
     required this.onModeChanged,
     required this.density,
     required this.onDensityChanged,
-    this.preferences = const BookShelfPreferences.defaults(),
-    this.onPreferencesChanged,
     this.gridViewport,
-    this.target = ShelfViewTarget.all,
-    this.onShowLayoutOptions,
   });
   final BookCollectionMode mode;
   final ValueChanged<BookCollectionMode> onModeChanged;
   final BookGridDensity density;
   final ValueChanged<BookGridDensity> onDensityChanged;
-  final BookShelfPreferences preferences;
-  final ValueChanged<BookShelfPreferences>? onPreferencesChanged;
   final BookGridViewport? gridViewport;
-  final ShelfViewTarget target;
-  final VoidCallback? onShowLayoutOptions;
 
   static IconData iconFor(BookCollectionMode mode) => switch (mode) {
     BookCollectionMode.list => CupertinoIcons.list_bullet,
@@ -75,128 +62,33 @@ class ShelfViewOptions extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
-      ArchiveSection(
-        title: switch (target) {
-          ShelfViewTarget.all => '整体布局',
-          ShelfViewTarget.shelf => '立体书架视图',
-          ShelfViewTarget.collection => '列表与宫格',
+      const ArchiveSection(title: '整体布局', code: 'COLLECTION / VIEW'),
+      // 精简版只有列表 / 宫格两种版式：立体书架及其参数不再提供。
+      GlassChoiceGroup<BookCollectionMode>(
+        name: 'collection-view',
+        label: '布局',
+        value: mode.hasShelf
+            ? (mode.isGrid ? BookCollectionMode.grid : BookCollectionMode.list)
+            : mode,
+        options: const {
+          BookCollectionMode.list: '纯列表',
+          BookCollectionMode.grid: '纯宫格',
         },
-        code: 'COLLECTION / VIEW',
+        optionName: (value) => value.storageValue,
+        leading: (value) => ArchiveIcon(iconFor(value), size: 16),
+        onChanged: onModeChanged,
       ),
-      if (target == ShelfViewTarget.all)
-        GlassChoiceGroup<BookCollectionMode>(
-          name: 'collection-view',
-          label: '布局',
-          value: mode,
-          options: {
-            for (final value in BookCollectionMode.values) value: value.label,
-          },
-          optionName: (value) => value.storageValue,
-          leading: (value) => ArchiveIcon(iconFor(value), size: 16),
-          onChanged: onModeChanged,
+      AnimatedOptionSection(
+        expanded: mode.isGrid,
+        child: ShelfGridDensityOptions(
+          value: density,
+          viewport: gridViewport,
+          onChanged: onDensityChanged,
         ),
-      if (target == ShelfViewTarget.collection)
-        GlassChoiceGroup<bool>(
-          name: 'collection-region-view',
-          label: '显示方式',
-          value: mode.isGrid,
-          options: const {false: '列表', true: '宫格'},
-          leading: (grid) => ArchiveIcon(
-            grid ? CupertinoIcons.square_grid_2x2 : CupertinoIcons.list_bullet,
-            size: 16,
-          ),
-          onChanged: (grid) => onModeChanged(
-            mode.hasShelf
-                ? (grid
-                      ? BookCollectionMode.shelfGrid
-                      : BookCollectionMode.shelfList)
-                : (grid ? BookCollectionMode.grid : BookCollectionMode.list),
-          ),
-        ),
-      if (target != ShelfViewTarget.collection && onPreferencesChanged != null)
-        AnimatedOptionSection(
-          expanded: mode.hasShelf,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (target == ShelfViewTarget.all)
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: AppText(
-                        '上方 · 立体书架',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ShelfCountSetting(
-                  key: const ValueKey('shelf-minimum-books'),
-                  inputKey: const ValueKey('shelf-minimum-books-input'),
-                  label: '显示所需最少本数',
-                  value: preferences.minimumBooks,
-                  onChanged: (value) => onPreferencesChanged!(
-                    preferences.copyWith(minimumBooks: value),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ShelfCountSetting(
-                  key: const ValueKey('shelf-maximum-books'),
-                  inputKey: const ValueKey('shelf-maximum-books-input'),
-                  label: '最多展示本数',
-                  value: preferences.maximumBooks,
-                  onChanged: (value) => onPreferencesChanged!(
-                    preferences.copyWith(maximumBooks: value),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ShelfToggle(
-                  key: const ValueKey('shelf-repeat-fill'),
-                  label: '重复填充',
-                  value: preferences.repeatFill,
-                  onChanged: (value) => onPreferencesChanged!(
-                    preferences.copyWith(repeatFill: value),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppText(
-                    '关闭重复填充时，每本书只展示一次。展示本数不限制藏书数量。',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      if (target != ShelfViewTarget.shelf)
-        AnimatedOptionSection(
-          expanded: mode.isGrid,
-          child: ShelfGridDensityOptions(
-            value: density,
-            viewport: gridViewport,
-            onChanged: onDensityChanged,
-          ),
-        ),
-      if (target != ShelfViewTarget.all && onShowLayoutOptions != null) ...[
-        const SizedBox(height: 20),
-        GlassTextButton(
-          key: const ValueKey('collection-all-layout-options'),
-          onPressed: onShowLayoutOptions,
-          child: const AppText('整体布局'),
-        ),
-      ],
+      ),
     ],
   );
+
 }
 
 /// Reading-state, source and sort filters for the shelf's lower collection.
@@ -331,141 +223,6 @@ class ShelfGridDensityOptions extends StatelessWidget {
             ),
         ],
       ),
-    ],
-  );
-}
-
-/// A labelled integer stepper used by the upper shelf's count preferences.
-class ShelfCountSetting extends StatefulWidget {
-  const ShelfCountSetting({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    this.inputKey,
-  });
-  final String label;
-  final int value;
-  final ValueChanged<int> onChanged;
-  final Key? inputKey;
-
-  @override
-  State<ShelfCountSetting> createState() => _ShelfCountSettingState();
-}
-
-class _ShelfCountSettingState extends State<ShelfCountSetting> {
-  late final _text = TextEditingController(text: '${widget.value}');
-  late final _focus = FocusNode()..addListener(_focusChanged);
-
-  void _focusChanged() {
-    if (!_focus.hasFocus) _finish();
-  }
-
-  void _finish() {
-    final value = int.tryParse(_text.text);
-    if (value == null || value < 1 || value > BookShelfPreferences.maximum) {
-      _text.text = '${widget.value}';
-      _feedback('请输入 1–100 本');
-      return;
-    }
-    _commit(value);
-  }
-
-  void _commit(int value) {
-    _text.text = '$value';
-    if (value != widget.value) widget.onChanged(value);
-  }
-
-  void _step(int delta) {
-    final value = int.tryParse(_text.text) ?? widget.value;
-    _commit((value + delta).clamp(1, BookShelfPreferences.maximum));
-  }
-
-  void _feedback(String message) => showShelfFeedback(context, message);
-
-  @override
-  void didUpdateWidget(ShelfCountSetting oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!_focus.hasFocus) _text.text = '${widget.value}';
-  }
-
-  @override
-  void dispose() {
-    _focus.removeListener(_focusChanged);
-    _focus.dispose();
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: AppText(widget.label, style: const TextStyle(fontSize: 13)),
-      ),
-      const SizedBox(width: 8),
-      GlassIconButton(
-        icon: CupertinoIcons.minus,
-        label: '减少${widget.label}',
-        onPressed: widget.value > 1 ? () => _step(-1) : null,
-      ),
-      SizedBox(
-        width: 54,
-        child: CupertinoTextField(
-          key: widget.inputKey,
-          controller: _text,
-          focusNode: _focus,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(3),
-          ],
-          textAlign: TextAlign.center,
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-          decoration: const BoxDecoration(),
-          onTap: () => _text.selection = TextSelection(
-            baseOffset: 0,
-            extentOffset: _text.text.length,
-          ),
-          onTapOutside: (_) => _focus.unfocus(),
-          onSubmitted: (_) => _focus.unfocus(),
-        ),
-      ),
-      GlassIconButton(
-        icon: CupertinoIcons.plus,
-        label: '增加${widget.label}',
-        onPressed: widget.value < BookShelfPreferences.maximum
-            ? () => _step(1)
-            : null,
-      ),
-    ],
-  );
-}
-
-/// A label with the archive glass switch on the trailing edge.
-class ShelfToggle extends StatelessWidget {
-  const ShelfToggle({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(child: AppText(label, style: const TextStyle(fontSize: 13))),
-      const SizedBox(width: 12),
-      WenkuControls.toggle(context, value: value, onChanged: onChanged),
     ],
   );
 }

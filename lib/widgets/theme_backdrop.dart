@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../lite/lite_features.dart';
 import '../services/theme_package.dart';
 
 /// One background renderer shared by app surfaces, the reader and the editor.
@@ -62,7 +63,7 @@ class ThemeBackdrop extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               ColoredBox(color: palette.background),
-              background.blur > 0
+              background.blur > 0 && Lite.blurEnabled
                   ? ImageFiltered(
                       imageFilter: ImageFilter.blur(
                         sigmaX: background.blur,

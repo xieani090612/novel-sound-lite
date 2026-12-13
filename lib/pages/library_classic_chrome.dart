@@ -7,9 +7,7 @@ mixin _LibraryClassicChrome on _LibraryShelfViews {
 
   bool _classicHasFiltersForTab(int tab) =>
       _activeFiltersForTab(tab) > 0 ||
-      _categoryForTab(tab) != ShelfCategory.all ||
-      (tab == 0 && _shelfKindFilter != null) ||
-      (tab == 2 && _collectionFilter != null);
+      _categoryForTab(tab) != ShelfCategory.all;
 
   void _setClassicLayout(BookshelfLayout layout) {
     unawaited(
@@ -212,23 +210,6 @@ mixin _LibraryClassicChrome on _LibraryShelfViews {
             }
             final stacked =
                 !wide || MediaQuery.textScalerOf(context).scale(1) > 1.4;
-            final collectionFilters = Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (value, label) in const [
-                  (null, '全部'),
-                  ('video', '短剧'),
-                  ('manju', '漫剧'),
-                ])
-                  HomeChip(
-                    key: Key('library-collection-filter-${value ?? 'all'}'),
-                    label: label,
-                    selected: _collectionFilter == value,
-                    onTap: () => setState(() => _collectionFilter = value),
-                  ),
-              ],
-            );
             final shelfFilters = Row(
               children: [
                 _classicTodayPill(palette),
@@ -248,53 +229,36 @@ mixin _LibraryClassicChrome on _LibraryShelfViews {
             if (!stacked) {
               return Row(
                 children: [
-                  Expanded(child: tab == 0 ? shelfFilters : collectionFilters),
+                  Expanded(child: shelfFilters),
                   const SizedBox(width: 8),
                   layouts,
-                ],
-              );
-            }
-            if (tab == 0) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: _classicTodayPill(palette),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _classicGroupChip(palette, tab),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      layouts,
-                    ],
-                  ),
                 ],
               );
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                collectionFilters,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _classicTodayPill(palette),
+                ),
                 const SizedBox(height: 4),
-                Align(alignment: Alignment.centerRight, child: layouts),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _classicGroupChip(palette, tab),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    layouts,
+                  ],
+                ),
               ],
             );
           },
         ),
-        if (tab == 0) ...[
-          const SizedBox(height: 2),
-          ShelfKindFilter(
-            selected: _shelfKindFilter,
-            onChanged: (value) => setState(() => _shelfKindFilter = value),
-          ),
-        ],
       ],
     ),
   );
@@ -309,17 +273,7 @@ mixin _LibraryClassicChrome on _LibraryShelfViews {
         _classicGroupChip(palette, tab, showChevron: true),
         _classicTodayText(palette),
       ] else
-        for (final (value, label) in const [
-          (null, '全部'),
-          ('video', '短剧'),
-          ('manju', '漫剧'),
-        ])
-          HomeChip(
-            key: Key('library-collection-filter-${value ?? 'all'}'),
-            label: label,
-            selected: _collectionFilter == value,
-            onTap: () => setState(() => _collectionFilter = value),
-          ),
+        _classicGroupChip(palette, tab, showChevron: true),
       _ClassicLayoutPicker(
         current: _classicLayout.value,
         palette: palette,

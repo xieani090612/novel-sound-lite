@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 
+import '../../lite/lite_features.dart';
 import '../../services/app_style_tokens.dart';
 import '../theme_backdrop.dart';
 
@@ -31,9 +32,23 @@ class GlassAppearance extends InheritedWidget {
   final double blur;
   final double opacity;
 
-  static GlassAppearance of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassAppearance>() ??
-      const GlassAppearance(child: SizedBox.shrink());
+  /// 精简版全局关闭模糊：所有读 [blur] 的玻璃面板、滚动边缘、遮罩
+  /// 都拿到 0，从而完全不创建 ImageFilter / LiquidGlass 的模糊 pass。
+  static GlassAppearance of(BuildContext context) {
+    final found = context
+        .dependOnInheritedWidgetOfExactType<GlassAppearance>();
+    if (found == null) {
+      return const GlassAppearance(child: SizedBox.shrink());
+    }
+    if (!Lite.blurEnabled && found.blur > 0) {
+      return GlassAppearance(
+        blur: 0,
+        opacity: found.opacity,
+        child: found.child,
+      );
+    }
+    return found;
+  }
 
   static Color tintOf(BuildContext context, {required double opacity}) =>
       Theme.of(context).extension<WenkuTonalColors>()?.tint(

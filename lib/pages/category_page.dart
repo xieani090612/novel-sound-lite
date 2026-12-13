@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
+import '../lite/lite_features.dart';
 import '../models/category_front.dart';
 import '../services/api_client.dart';
 import '../services/desktop_platform.dart';
-import '../services/drama_feature_preferences.dart';
 import '../services/user_facing_error.dart';
 import '../widgets/category/category_dim_rail.dart';
 import '../widgets/desktop_shell_scope.dart';
@@ -96,14 +96,12 @@ class _CategoryPageState extends State<CategoryPage> {
   @override
   void initState() {
     super.initState();
-    DramaFeaturePreferences.instance.enabled.addListener(_onDramaChanged);
     _scroll.addListener(_onScroll);
     _load();
   }
 
   @override
   void dispose() {
-    DramaFeaturePreferences.instance.enabled.removeListener(_onDramaChanged);
     _scroll.dispose();
     super.dispose();
   }
@@ -112,24 +110,13 @@ class _CategoryPageState extends State<CategoryPage> {
       widget.loader?.call(tab: tab) ??
       ApiClient.instance.categoryFront(tab: tab);
 
-  void _onDramaChanged() {
-    final tabs = _front?.tabs ?? const <CategoryTab>[];
-    final fallback = _visibleChannel(tabs, _tabValue);
-    if (fallback != null && fallback != _tabValue) {
-      _load(tab: fallback);
-    } else {
-      setState(() {});
-    }
-  }
-
   int? _visibleChannel(List<CategoryTab> tabs, int target) {
     final selected = tabs.where((tab) => int.tryParse(tab.value) == target);
-    if (selected.isEmpty ||
-        DramaFeaturePreferences.allowsLabel(selected.first.name)) {
+    if (selected.isEmpty || Lite.allowsLabel(selected.first.name)) {
       return target;
     }
     return tabs
-        .where((tab) => DramaFeaturePreferences.allowsLabel(tab.name))
+        .where((tab) => Lite.allowsLabel(tab.name))
         .map((tab) => int.tryParse(tab.value))
         .nonNulls
         .firstOrNull;
@@ -278,7 +265,7 @@ class _CategoryPageState extends State<CategoryPage> {
             _TopBar(
               tabs: [
                 for (final tab in front?.tabs ?? const <CategoryTab>[])
-                  if (DramaFeaturePreferences.allowsLabel(tab.name)) tab,
+                  if (Lite.allowsLabel(tab.name)) tab,
               ],
               selected: _tabValue,
               onSelect: (v) => _load(tab: int.tryParse(v) ?? 1),

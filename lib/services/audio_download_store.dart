@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'drama_download_store.dart' show deleteOwnedDownloadFile;
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:path_provider/path_provider.dart';

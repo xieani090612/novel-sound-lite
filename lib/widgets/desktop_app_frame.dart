@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../pages/settings_page.dart';
 import '../services/desktop_platform.dart';
-import '../services/drama_feature_preferences.dart';
 import 'desktop_shell_scope.dart';
 import 'desktop_window_bar.dart';
 import 'home/home_design.dart';
@@ -16,7 +15,6 @@ class DesktopAppFrame extends StatefulWidget {
 
   static const _destinations = <({IconData icon, String label})>[
     (icon: LucideIcons.house, label: '首页'),
-    (icon: LucideIcons.clapperboard, label: '短剧'),
     (icon: LucideIcons.library_big, label: '书架'),
     (icon: LucideIcons.circle_user_round, label: '我的'),
   ];
@@ -32,7 +30,6 @@ class _DesktopAppFrameState extends State<DesktopAppFrame> {
   final _childKey = GlobalKey();
 
   void _select(int index) {
-    if (index == 1 && !DramaFeaturePreferences.instance.enabled.value) return;
     DesktopPlatform.navigatorKey.currentState?.popUntil(
       (route) => route.isFirst,
     );
@@ -244,10 +241,7 @@ class _DesktopNavPane extends StatelessWidget {
                           ValueListenableBuilder<bool>(
                             valueListenable: DesktopShellState.onSettingsPage,
                             builder: (context, inSettings, _) =>
-                                ValueListenableBuilder<bool>(
-                                  valueListenable:
-                                      DramaFeaturePreferences.instance.enabled,
-                                  builder: (context, showDrama, _) => Column(
+                                Column(
                                     children: [
                                       const SizedBox(height: 6),
                                       Expanded(
@@ -265,7 +259,6 @@ class _DesktopNavPane extends StatelessWidget {
                                                         .length;
                                                 i++
                                               )
-                                                if (showDrama || i != 1)
                                                   _FluentNavItem(
                                                     key: ValueKey(
                                                       'desktop-nav-tab-$i',
@@ -310,7 +303,6 @@ class _DesktopNavPane extends StatelessWidget {
                                       const SizedBox(height: 10),
                                     ],
                                   ),
-                                ),
                           ),
                     );
                   },

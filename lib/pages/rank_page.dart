@@ -7,8 +7,8 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../models/rank.dart';
 import '../services/api_client.dart';
+import '../lite/lite_features.dart';
 import '../services/desktop_platform.dart';
-import '../services/drama_feature_preferences.dart';
 import '../services/rank_cache.dart';
 import '../services/user_facing_error.dart';
 import '../widgets/desktop_shell_scope.dart';
@@ -83,28 +83,10 @@ class _RankPageState extends State<RankPage> {
   @override
   void initState() {
     super.initState();
-    DramaFeaturePreferences.instance.enabled.addListener(_onDramaChanged);
     unawaited(_bootstrap());
   }
 
-  @override
-  void dispose() {
-    DramaFeaturePreferences.instance.enabled.removeListener(_onDramaChanged);
-    super.dispose();
-  }
-
-  bool _showsRank(RankTab tab) =>
-      DramaFeaturePreferences.visible || !tab.isDrama;
-
-  void _onDramaChanged() {
-    final rank = _rank;
-    if ((rank != null && !_showsRank(rank)) ||
-        (_rankIndex < 0 && DramaFeaturePreferences.visible)) {
-      _selectRank(_catalog.tabs.indexWhere(_showsRank));
-    } else {
-      setState(() {});
-    }
-  }
+  bool _showsRank(RankTab tab) => !tab.isDrama;
 
   Future<void> _bootstrap() async {
     final generation = ++_generation;
@@ -370,11 +352,10 @@ class _RankPageState extends State<RankPage> {
         onAction: () => unawaited(_bootstrap()),
       );
     }
-    final entries = DramaFeaturePreferences.visible
-        ? _page.entries
-        : _page.entries
-              .where((entry) => DramaFeaturePreferences.allowsKind(entry.kind))
-              .toList();
+    final entries =
+        _page.entries
+            .where((entry) => Lite.allowsKind(entry.kind))
+            .toList();
     if (_empty || (entries.isEmpty && !_page.hasMore)) {
       return RankStateView(
         key: const Key('rank_empty'),

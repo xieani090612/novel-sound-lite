@@ -239,27 +239,6 @@ mixin _LibraryClassicViews on _LibraryClassicChrome {
         headerHeight: headerHeight,
       );
     }
-    if (tab == 2 &&
-        (_collection.isEmpty ||
-            (_activeFiltersForTab(tab) == 0 &&
-                _categoryForTab(tab) == ShelfCategory.all))) {
-      return _ClassicEmptyNotice(
-        icon: LucideIcons.clapperboard,
-        title: switch (_collectionFilter) {
-          'video' => '暂无短剧',
-          'manju' => '暂无漫剧',
-          _ => '暂无收藏内容',
-        },
-        actionLabel: widget.onFindDrama == null
-            ? null
-            : _collectionFilter == 'manju'
-            ? '找漫剧'
-            : '找短剧',
-        actionKey: const Key('collection-find-drama-button'),
-        onAction: widget.onFindDrama,
-        headerHeight: headerHeight,
-      );
-    }
     final filtered = _classicHasFiltersForTab(tab);
     final groupEmptyTitle = groupEmpty
         ? '「${ShelfGroupStore.instance.nameOf(category)}」暂无书籍'

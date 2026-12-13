@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 /// Session-only, like the official client keeping the resolution on the
 /// engine for the session: nothing is persisted, and the map dies with
 /// the process. Keyed by the series content id (`seriesId ?? id`), which
-/// is the feed's pool key and every [PlayerPage] entry point's `bookId`.
+/// is the feed's pool key and every content entry point's `bookId`.
 class QualityMemory {
   static final Map<String, String> _names = {};
 

@@ -210,19 +210,7 @@ class _ShelfEntry implements ShelfProjectable {
       ? bookshelfKindLabel(item.kind)
       : item.author.trim();
 
-  /// 立体书架行模型：整书进度直接透传，不在这里重算。
-  ArchiveShelfEntry toArchive() => ArchiveShelfEntry(
-    item: item,
-    read: readTime != null,
-    finished: finished,
-    fraction: progress,
-    chapterLabel: readingText,
-    totalChapters: _totalChapterCount,
-    sourceLabel: archiveSourceLabel(item, local: isLocal),
-    local: isLocal,
-    cached: cached,
-    updated: _hasUpdate,
-  );
+
 }
 
 double? _progressOf(Map<String, dynamic>? history) {

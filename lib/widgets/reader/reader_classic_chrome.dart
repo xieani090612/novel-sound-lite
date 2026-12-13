@@ -1,10 +1,11 @@
 // Classic reader chrome. Chapter scrubbing only previews locally; the reader
 // loads and persists the target once, on release.
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../lite_backdrop.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../services/reader_preferences.dart';
@@ -284,8 +285,8 @@ class _ReaderClassicControlsState extends State<ReaderClassicControls> {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(16),
               ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: LiteBackdrop(
+                blur: 12,
                 child: Material(
                   key: const ValueKey('reader-classic-controls-panel'),
                   color: preset

@@ -1,10 +1,16 @@
 part of 'library_page.dart';
 
-/// 书架页的内容区：四模式容器、立体书架头部、条目与空态。
+/// 书架页的内容区：列表 / 宫格容器、条目与空态。
 mixin _LibraryShelfViews on _LibraryShelfChrome {
-  /// 浏览历史固定纯列表（design §1.1 #1）；书架 / 收藏共用持久化版式。
-  BookCollectionMode get _effectiveMode =>
-      _tab == 1 ? BookCollectionMode.list : ShelfViewStore.instance.mode;
+  /// 浏览历史固定纯列表（design §1.1 #1）；书架沿用持久化版式，
+  /// 但精简版强制平面版式（不渲染立体书架）。
+  BookCollectionMode get _effectiveMode {
+    final mode =
+        _tab == 1 ? BookCollectionMode.list : ShelfViewStore.instance.mode;
+    return mode.hasShelf
+        ? (mode.isGrid ? BookCollectionMode.grid : BookCollectionMode.list)
+        : mode;
+  }
 
   Widget _content(BuildContext context) {
     // Register a theme dependency on the page even when collection slivers
@@ -25,7 +31,7 @@ mixin _LibraryShelfViews on _LibraryShelfChrome {
         density: view.density,
         itemCount: entries.length,
         regionToolbar: _toolbar(entries.length),
-        carousel: mode.hasShelf ? _carousel(entries) : null,
+        carousel: null,
         itemBuilder: (context, index) => _tile(entries[index], mode, index),
         emptyBuilder: (context) => _emptyState(context),
         padding: EdgeInsets.fromLTRB(
@@ -40,32 +46,6 @@ mixin _LibraryShelfViews on _LibraryShelfChrome {
         storageKey: PageStorageKey('shelf-$_tab'),
         onGridViewport: (viewport) => _gridViewport = viewport,
       ),
-    );
-  }
-
-  /// 立体书架头部：条目顺序与下方列表一致（followCollection 恒 true），
-  /// 只取 `BookShelfPreferences.featuredCount` 本。
-  Widget? _carousel(List<_ShelfEntry> entries) {
-    final preferences = ShelfViewStore.instance.shelfPreferences;
-    final count = preferences.featuredCount(entries.length);
-    if (count <= 0) return null;
-    if (!_carouselEntrancePlayed) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _carouselEntrancePlayed = true;
-      });
-    }
-    return ArchiveFileCarousel(
-      key: const ValueKey('archive-shelf-carousel'),
-      entries: [for (final entry in entries.take(count)) entry.toArchive()],
-      onOpen: (entry) => _tapItem(entry.item),
-      onLongPress: (entry) => _longPressItem(entry.item),
-      directReading: BookOpenPreferences.instance.shelfDirectReader.value,
-      reduceMotion: _reduceMotion,
-      animateEntrance: !_carouselEntrancePlayed,
-      repeatFill: preferences.repeatFill,
-      interactive: !_editing,
-      selecting: _editing,
-      selected: _selected,
     );
   }
 
@@ -109,8 +89,7 @@ mixin _LibraryShelfViews on _LibraryShelfChrome {
   }
 
   /// 空态按 tab 区分：书架为空给「去书城找书 + 查看离线缓存」；筛选后为空
-  /// 给「清除筛选」出口；浏览历史沿用官方通用文案；收藏为空按当前类型
-  /// 筛选给文案 + 「找短剧」入口。
+  /// 给「清除筛选」出口；浏览历史沿用官方通用文案。
   Widget _emptyState(BuildContext context) {
     if (_tab == 0) {
       if (_shelf.isEmpty) {
@@ -121,27 +100,6 @@ mixin _LibraryShelfViews on _LibraryShelfChrome {
       }
       return ShelfFilteredEmptyState(
         text: '没有符合筛选的书籍',
-        onClearFilters: _clearFilters,
-      );
-    }
-    if (_tab == 2) {
-      // 只有类型筛选时沿用官方收藏空态文案（暂无短剧 / 暂无漫剧 / 暂无
-      // 收藏内容）；排序 / 阅读状态 / 来源 / 分类把结果筛空时才给
-      // 「清除筛选」出口。
-      final onlyTypeFilter =
-          _activeFilters == 0 && _category == ShelfCategory.all;
-      if (_collection.isEmpty || onlyTypeFilter) {
-        return ShelfCollectionEmptyState(
-          text: switch (_collectionFilter) {
-            'video' => '暂无短剧',
-            'manju' => '暂无漫剧',
-            _ => '暂无收藏内容',
-          },
-          onFindDrama: widget.onFindDrama,
-        );
-      }
-      return ShelfFilteredEmptyState(
-        text: '没有符合筛选的收藏',
         onClearFilters: _clearFilters,
       );
     }

@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../lite/lite_features.dart';
 import '../services/app_theme.dart';
 import '../services/app_style_tokens.dart';
 import '../services/frame_stats.dart';
@@ -12,7 +13,7 @@ import 'wenku/src/easy_glass.dart';
 import 'wenku/wenku_ui.dart';
 
 /// 主壳层底部导航：上游 Wenku8 `HomeShell` 的 `GlassDock` + `DockUnderlay`，
-/// 入口换成 fqapp 的首页 / 短剧 / 书架 / 我的。
+/// 入口为精简版的 首页 / 书架 / 我的（短剧已移除）。
 class ShellDock extends StatelessWidget {
   const ShellDock({
     super.key,
@@ -21,13 +22,13 @@ class ShellDock extends StatelessWidget {
     required this.overVideo,
     required this.staticMaterial,
     this.animating = false,
-    this.showDrama = true,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  /// 短剧推荐频道背后是全屏视频流：dock 按深色外观绘制。
+  /// 精简版没有全屏视频流页面，此值恒为 false；保留参数以维持与上游
+  /// 壳层一致的接线（overVideo 时才走深色玻璃）。
   final bool overVideo;
 
   /// 背后每帧都在变（视频流）或是 OLED 纯黑画布时，不跑实时折射/模糊，
@@ -35,17 +36,9 @@ class ShellDock extends StatelessWidget {
   final bool staticMaterial;
 
   final bool animating;
-  final bool showDrama;
-
-  int get _displayIndex =>
-      !showDrama && selectedIndex > 0 ? selectedIndex - 1 : selectedIndex;
-
-  void _selectDisplayIndex(int index) =>
-      onSelected(!showDrama && index > 0 ? index + 1 : index);
 
   static const _items = [
     GlassDockItem(CupertinoIcons.house, '首页'),
-    GlassDockItem(CupertinoIcons.play, '短剧', symbol: ArchiveSymbol.play),
     GlassDockItem(CupertinoIcons.book, '书架', symbol: ArchiveSymbol.shelf),
     GlassDockItem(CupertinoIcons.person_crop_circle, '我的'),
   ];
@@ -81,25 +74,22 @@ class ShellDock extends StatelessWidget {
         navigation: presentation.navigation,
         selectedIndex: selectedIndex,
         onSelected: onSelected,
-        showDrama: showDrama,
         overVideo: overVideo,
       );
     }
     final tokens = AppStyleTokens.of(context);
     if (tokens.isMinimal) {
       return MinimalShellDock(
-        selectedIndex: _displayIndex,
-        onSelected: _selectDisplayIndex,
+        selectedIndex: selectedIndex,
+        onSelected: onSelected,
         overVideo: overVideo,
-        showDrama: showDrama,
       );
     }
     if (tokens.isClassic) {
       return ClassicShellDock(
-        selectedIndex: _displayIndex,
-        onSelected: _selectDisplayIndex,
+        selectedIndex: selectedIndex,
+        onSelected: onSelected,
         overVideo: overVideo,
-        showDrama: showDrama,
       );
     }
     Widget dock = WenkuScope(
@@ -121,7 +111,9 @@ class ShellDock extends StatelessWidget {
   Widget _buildDock(BuildContext context) {
     final media = MediaQuery.of(context);
     final eink = WenkuTheme.isEinkOf(context);
+    // 精简版去掉滚动边缘模糊：underlay 只保留纯渐变，不跑实时模糊。
     final underlay =
+        Lite.blurEnabled &&
         !staticMaterial &&
         !eink &&
         !media.highContrast &&
@@ -198,8 +190,7 @@ class ShellDock extends StatelessWidget {
                 onSelected: _selectDisplayIndex,
                 onReselected: _selectDisplayIndex,
                 items: [
-                  for (final (index, item) in _items.indexed)
-                    if (showDrama || index != 1) item,
+                  for (final item in _items) item,
                 ],
               ),
             ),
