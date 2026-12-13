@@ -6,13 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:fqapp/models/media_item.dart';
 import 'package:fqapp/services/chapter_cache_store.dart';
 import 'package:fqapp/pages/library_page.dart';
 import 'support/fakes.dart';
 import 'package:fqapp/pages/reading_statistics_page.dart';
 import 'package:fqapp/services/library_store.dart';
-import 'package:fqapp/services/shelf_store.dart';
 import 'package:fqapp/services/shelf_view_store.dart';
 import 'package:fqapp/widgets/lazy_indexed_stack.dart';
 

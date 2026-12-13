@@ -57,7 +57,6 @@ void main() {
       '外观设置',
       '阅读设置',
       '听书设置',
-      '短剧设置',
       '功能设置',
       '数据管理',
       '同步设置',
@@ -141,7 +140,7 @@ void main() {
   );
 
   testWidgets(
-    'classic bottom navigation restores four destinations and selection',
+    'classic bottom navigation restores three destinations and selection',
     (tester) async {
       var selected = -1;
       await tester.pumpWidget(
@@ -162,7 +161,7 @@ void main() {
       // 自定义 dock（不再用 M3 NavigationBar 的 64×32 icon pill）：四个入口
       // 齐全，选中高亮落在“书架”。
       expect(find.byType(NavigationBar), findsNothing);
-      for (final label in ['首页', '短剧', '书架', '我的']) {
+      for (final label in ['首页', '书架', '我的']) {
         expect(find.text(label), findsOneWidget);
       }
       final bar = tester.widget<SizedBox>(

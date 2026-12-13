@@ -27,7 +27,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/shelf_view_state.dart';
-import '../shelf/shelf_feedback.dart';
 import 'book_collection_layout.dart';
 import 'src/app_text.dart';
 import 'wenku_archive.dart';

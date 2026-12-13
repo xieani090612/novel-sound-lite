@@ -37,7 +37,6 @@ import 'package:fqapp/widgets/reader/reader_classic_chrome.dart';
 import 'package:fqapp/widgets/reader/reader_classic_more_sheet.dart';
 import 'package:fqapp/widgets/reader/reader_controls.dart';
 import 'package:fqapp/widgets/reader/reader_floating_rail.dart';
-import 'package:fqapp/widgets/reader/reader_listen_button.dart';
 import 'package:fqapp/widgets/reader/reader_paged_view.dart';
 import 'package:fqapp/widgets/reader/reader_theme.dart';
 import 'package:fqapp/widgets/reader/reader_toast.dart';

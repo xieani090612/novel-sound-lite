@@ -59,14 +59,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('短剧'), findsNothing);
         await tester.tap(find.text('书架'));
-        expect(selected, 2);
+        expect(selected, 1);
         await tester.tap(find.text('我的'));
-        expect(selected, 3);
+        expect(selected, 2);
       },
     );
   }
 
-  testWidgets('classic dock keeps its backdrop filter during page motion', (
+  testWidgets('classic dock no longer blurs during page motion', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -87,7 +87,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    // 精简版去除模糊：dock 底板直接绘制。
+    expect(find.byType(BackdropFilter), findsNothing);
   });
 
   testWidgets('档案 dock 切页期间保持折射和边缘模糊', (tester) async {
@@ -153,7 +154,7 @@ void main() {
       find.descendant(of: find.byType(GlassDock), matching: find.text('书架')),
     );
     await tester.pumpAndSettle();
-    expect(selected, 2);
+    expect(selected, 1);
 
     // staticMaterial 单独成立时（视频流 / OLED）同样没有 underlay，
     // 与 animating 无关——既有契约不被本次改动破坏。

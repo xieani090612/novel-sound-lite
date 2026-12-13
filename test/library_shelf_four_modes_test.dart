@@ -41,7 +41,7 @@ void main() {
     }
   });
 
-  testWidgets('四种版式渲染对应容器与立体书架头部', (tester) async {
+  testWidgets('四种持久化版式都渲染平面容器（无立体书架）', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.runAsync(() async {
@@ -59,8 +59,14 @@ void main() {
       ShelfViewStore.instance.resetForTest();
       await tester.pumpWidget(_app());
       await tester.pumpAndSettle();
+      // 精简版把 shelf/shelfGrid 落到 list/grid，容器 Key 随之改变。
+      final expected = switch (mode) {
+        'shelf' => 'list',
+        'shelfGrid' => 'grid',
+        _ => storage,
+      };
       expect(
-        find.byKey(Key('shelf-view-$storage')),
+        find.byKey(Key('shelf-view-$expected')),
         findsOneWidget,
         reason: '$mode 容器',
       );

@@ -177,7 +177,7 @@ void main() {
         final plate = find.byKey(const ValueKey('theme-package-dock'));
         bounds.add(tester.getRect(plate));
         alpha.add(tester.widget<Material>(plate).color!.a);
-        for (final label in ['首页', '短剧', '书架', '我的']) {
+        for (final label in ['首页', '书架', '我的']) {
           final text = find.text(label);
           final richText = tester.widget<RichText>(
             find.descendant(of: text, matching: find.byType(RichText)),

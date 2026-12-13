@@ -440,14 +440,6 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
     _enterEdit(entry);
   }
 
-  _ShelfEntry? _entryForItem(MediaItem item) {
-    final key = ShelfIdentity.contentKeyOf(item);
-    for (final entry in _visibleEntries) {
-      if (entry.contentKey == key) return entry;
-    }
-    return null;
-  }
-
   void _tap(_ShelfEntry entry) {
     if (!Lite.allowsKind(entry.item.kind)) return;
     if (_editing) {

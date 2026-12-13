@@ -6,7 +6,6 @@ import 'package:fqapp/models/shelf_view_state.dart';
 import 'package:fqapp/widgets/wenku/book_collection_layout.dart';
 import 'package:fqapp/widgets/wenku/shelf_options_sheet.dart';
 import 'package:fqapp/widgets/wenku/wenku_glass.dart';
-import 'package:fqapp/widgets/wenku/wenku_segments.dart';
 import 'package:fqapp/widgets/wenku/wenku_theme.dart';
 
 Widget _host(Widget child) => MaterialApp(

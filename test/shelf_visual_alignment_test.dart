@@ -111,36 +111,4 @@ void main() {
     expect((border! as Border).top.color, Colors.black);
   });
 
-  testWidgets('收藏 tab 的类型筛选保留生产 Key 且选中态可区分', (tester) async {
-    final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const MaterialApp(home: LibraryPage()));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('收藏'));
-    await tester.pumpAndSettle();
-
-    final all = find.byKey(const Key('library-collection-filter-all'));
-    final video = find.byKey(const Key('library-collection-filter-video'));
-    expect(all, findsOneWidget);
-    expect(video, findsOneWidget);
-    expect(
-      tester.getSemantics(all).flagsCollection.isSelected,
-      Tristate.isTrue,
-    );
-    expect(
-      tester.getSemantics(video).flagsCollection.isSelected,
-      Tristate.isFalse,
-    );
-
-    await tester.tap(video);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSemantics(all).flagsCollection.isSelected,
-      Tristate.isFalse,
-    );
-    expect(
-      tester.getSemantics(video).flagsCollection.isSelected,
-      Tristate.isTrue,
-    );
-    handle.dispose();
-  });
 }

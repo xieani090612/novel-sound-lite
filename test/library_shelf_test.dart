@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fqapp/models/media_item.dart';
 import 'package:fqapp/pages/detail_page.dart';
@@ -26,9 +25,7 @@ import 'package:fqapp/services/shelf_store.dart';
 import 'package:fqapp/services/shelf_view_store.dart';
 import 'package:fqapp/services/shell_visibility.dart';
 import 'package:fqapp/widgets/home/home_reading_row.dart';
-import 'package:fqapp/widgets/lazy_indexed_stack.dart';
 import 'package:fqapp/widgets/shelf/book_collection_tiles.dart';
-import 'package:fqapp/widgets/wenku/wenku_reveal.dart';
 
 import 'support/fakes.dart';
 
@@ -770,34 +767,6 @@ void main() {
 /// `LibraryStore.clearHistory`).
 ///
 /// A `testWidgets` body runs inside a fake async zone: the page's `await` only
-/// resumes when that zone flushes microtasks, while the Hive write it waits for
-/// only finishes on the real event loop. Alternating a real turn
-/// ([WidgetTester.runAsync]) with a [WidgetTester.pump] lets both halves make
-/// progress instead of deadlocking on a single `await`.
-Future<void> _settlePageWrite(
-  WidgetTester tester,
-  bool Function() finished,
-) async {
-  for (var attempt = 0; attempt < 50 && !finished(); attempt++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump();
-  }
-  await pumpReaderAndSettle(tester);
-}
-
-/// Opens the view sheet and picks one of the four modes.
-Future<void> _chooseMode(WidgetTester tester, String storageValue) async {
-  await tester.tap(find.byKey(const Key('shelf-view')));
-  await pumpReaderAndSettle(tester);
-  await tester.tap(find.byKey(Key('collection-view-$storageValue')));
-  await pumpReaderAndSettle(tester);
-  // Close the sheet so the next selection starts from the page again.
-  await tester.tapAt(const Offset(10, 10));
-  await pumpReaderAndSettle(tester);
-}
-
 Widget _app({
   VoidCallback? onBrowse,
   ChapterCache? cache,

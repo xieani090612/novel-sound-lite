@@ -18,6 +18,7 @@ import 'support/fakes.dart';
 
 void main() {
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     const nativeChannel = MethodChannel('fqapp/native_player');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -131,7 +132,6 @@ void main() {
   });
 
   testWidgets('目录失败但本地有整本缓存时，下载弹层给出离线缓存', (tester) async {
-    SharedPreferences.setMockInitialValues({});
     final cache = MemoryChapterCache();
     await cache.saveBook(
       CachedBook(id: 'book', title: '测试书', chapters: _chapters),
@@ -191,7 +191,6 @@ void main() {
   });
 
   testWidgets('离线时目录还没回来就先给出「从缓存阅读」', (tester) async {
-    SharedPreferences.setMockInitialValues({});
     final cache = MemoryChapterCache();
     await cache.saveBook(
       CachedBook(id: 'book', title: '测试书', chapters: _chapters),
@@ -609,13 +608,6 @@ void main() {
     expect(find.byType(ReaderPage), findsNothing);
     expect(tester.takeException(), isNull);
   });
-}
-
-Future<void> _flushGappedVideo(WidgetTester tester) async {
-  for (var step = 0; step < 10; step++) {
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-  }
 }
 
 final _book = MediaItem(
