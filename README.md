@@ -55,8 +55,8 @@
 
 | 文件 | 适用机型 | 大小 |
 | --- | --- | --- |
-| `番茄阅读器lite-arm64-v8a.apk` | 2018 年后的绝大多数手机（首选） | ≈29 MB |
-| `番茄阅读器lite-armeabi-v7a.apk` | 老机型、32 位系统 | ≈28 MB |
+| `tomato-reader-lite-arm64-v8a.apk` | 2018 年后的绝大多数手机（首选） | ≈29 MB |
+| `tomato-reader-lite-armeabi-v7a.apk` | 老机型、32 位系统 | ≈28 MB |
 
 - **系统要求**：Android 7.0（API 24）及以上
 - **签名**：自签证书 `CN=ShiJinPu Lite`，后续版本可以直接覆盖升级
