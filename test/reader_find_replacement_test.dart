@@ -179,7 +179,7 @@ ReaderPagedView _pager(WidgetTester tester) =>
 
 Future<void> _showControls(WidgetTester tester) async {
   if (find
-      .byKey(const ValueKey('reader-full-search-entry'))
+      .byKey(const ValueKey('reader-catalogue-entry'))
       .hitTestable()
       .evaluate()
       .isEmpty) {

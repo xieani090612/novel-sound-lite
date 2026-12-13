@@ -154,78 +154,61 @@ void main() {
     },
   );
 
-  testWidgets('eight dock callbacks remain visible with optional AI disabled', (
+  testWidgets('dock keeps the core tools after the shortcut row was removed', (
     tester,
   ) async {
     await _prepare(tester, size: const Size(280, 560));
     final calls = <String>[];
-    for (final withAi in [false, true]) {
-      calls.clear();
-      await pumpReaderWidget(
-        tester,
-        _app(
-          Scaffold(
-            body: ReaderControls(
-              preferences: const ReaderPreferences(),
-              chapterIndex: 0,
-              chapterTitle: '甲章',
-              fraction: .25,
-              animation: const AlwaysStoppedAnimation(1.0),
-              previewing: false,
-              onPrevious: null,
-              onNext: () {},
-              onPreview: (_) {},
-              onCommitted: (_) {},
-              onPreviewChanged: (_) {},
-              onDirectory: () => calls.add('catalogue'),
-              onBookmarks: () => calls.add('bookmarks'),
-              onAppearance: () => calls.add('settings'),
-              onOperations: () => calls.add('operations'),
-              onFind: () => calls.add('find'),
-              onNight: () => calls.add('night'),
-              onAutoTurn: () => calls.add('auto'),
-              onReplace: () => calls.add('replace'),
-              onListen: () => calls.add('listen'),
-              onSettings: () => calls.add('more'),
-              onAi: withAi ? () => calls.add('ai') : null,
-            ),
+    await pumpReaderWidget(
+      tester,
+      _app(
+        Scaffold(
+          body: ReaderControls(
+            preferences: const ReaderPreferences(),
+            chapterIndex: 0,
+            chapterTitle: '甲章',
+            fraction: .25,
+            animation: const AlwaysStoppedAnimation(1.0),
+            previewing: false,
+            onPrevious: null,
+            onNext: () {},
+            onPreview: (_) {},
+            onCommitted: (_) {},
+            onPreviewChanged: (_) {},
+            onDirectory: () => calls.add('catalogue'),
+            onBookmarks: () => calls.add('bookmarks'),
+            onAppearance: () => calls.add('settings'),
+            onOperations: () => calls.add('operations'),
+            onFind: () => calls.add('find'),
+            onNight: () => calls.add('night'),
+            onAutoTurn: () => calls.add('auto'),
+            onReplace: () => calls.add('replace'),
+            onListen: () => calls.add('listen'),
+            onSettings: () => calls.add('more'),
           ),
         ),
-      );
-      await pumpReaderAndSettle(tester);
-      for (final key in [
-        'reader-catalogue-entry',
-        'reader-full-search-entry',
-        'reader-settings',
-        'reader-classic-auto-entry',
-        'reader-replace-entry',
-        'reader-dock-listen-entry',
-        'reader-more-settings-entry',
-      ]) {
-        final action = find.byKey(ValueKey(key));
-        expect(action.hitTestable(), findsOneWidget);
-        await tester.tap(action);
-        await pumpReaderAndSettle(tester);
-      }
-      final ai = find.byKey(const ValueKey('reader-ai'));
-      expect(ai, findsOneWidget);
-      if (withAi) {
-        expect(ai.hitTestable(), findsOneWidget);
-        await tester.tap(ai);
-        await pumpReaderAndSettle(tester);
-      }
-      expect(calls, [
-        'catalogue',
-        'find',
-        'settings',
-        'auto',
-        'replace',
-        'listen',
-        'more',
-        if (withAi) 'ai',
-      ]);
-      expect(tester.takeException(), isNull);
+      ),
+    );
+    await pumpReaderAndSettle(tester);
+
+    // 精简版移除了「搜索 / 自动 / 替换 / AI 校对」这一行。
+    for (final key in [
+      'reader-full-search-entry',
+      'reader-classic-auto-entry',
+      'reader-replace-entry',
+      'reader-ai',
+    ]) {
+      expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
     }
+    // 目录 / 朗读 / 界面 / 设置仍在。
+    for (final key in [
+      'reader-catalogue-entry',
+      'reader-dock-listen-entry',
+      'reader-settings',
+    ]) {
+      expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

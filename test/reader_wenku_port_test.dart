@@ -342,10 +342,7 @@ void main() {
       await _menu(tester);
       for (final key in [
         'reader-catalogue-entry',
-        'reader-full-search-entry',
         'reader-settings',
-        'reader-classic-auto-entry',
-        'reader-replace-entry',
         'reader-ai',
         'reader-dock-listen-entry',
         'reader-more-settings-entry',
