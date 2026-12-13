@@ -52,7 +52,6 @@ import '../widgets/wenku/wenku_ui.dart';
 import 'audio_page.dart';
 import 'author_page.dart';
 import 'cached_book_reader.dart';
-import 'comic_reader_page.dart';
 import 'reader_page.dart';
 import 'shuqi_detail_page.dart';
 import 'ai_reading/settings/ai_book_settings_page.dart';
@@ -2448,16 +2447,6 @@ class _DetailPageState extends State<DetailPage> {
         chapters: _allChapters,
         startIndex: startIndex,
         resumeSession: false,
-      ),
-      'manga' => ComicReaderPage(
-        bookId: _contentId,
-        title: widget.item.title,
-        cover: widget.item.cover,
-        readerStore: widget.readerStore,
-        chapters: _allChapters,
-        startIndex: startIndex,
-        // 阅读器内「加入书架」沿用它：书架 key 需要 seriesId/kind 一致（#103）。
-        shelfItem: widget.item,
       ),
       _ => ReaderPage(
         bookDetail: _bookDetail,

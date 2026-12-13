@@ -30,10 +30,8 @@ import '../services/shelf_store.dart';
 import '../widgets/app_ui/app_ui_scope.dart';
 import '../widgets/home/home_design.dart';
 import '../widgets/home/home_shelf.dart';
-import '../widgets/mine/classic_mine_heatmap.dart';
 import '../widgets/mine/classic_mine_summary.dart';
 import '../widgets/mine/classic_mine_top_books.dart';
-import '../widgets/mine/mine_heatmap.dart';
 import '../widgets/mine/mine_summary.dart';
 import '../widgets/mine/mine_top_books.dart';
 import '../widgets/mine/minimal_mine_page.dart';
@@ -180,7 +178,6 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
                 const SizedBox(height: 34),
                 _rhythm(context, today, classic: false),
                 const SizedBox(height: 34),
-                MineHeatmap(stats: _stats, today: today),
                 const SizedBox(height: 34),
                 MineTopBooks(rank: _visibleRank, onOpen: _openEntry),
               ],
@@ -292,7 +289,6 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
           ),
         ),
         const SizedBox(height: 12),
-        MinimalHeatmapCard(stats: _stats, today: today),
         if (_visibleRank.isNotEmpty) ...[
           const SizedBox(height: 12),
           MinimalTopBooksCard(
@@ -348,7 +344,6 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
           child: _rhythm(context, today, classic: true),
         ),
         const SizedBox(height: 26),
-        ClassicMineHeatmap(stats: _stats, today: today),
         ClassicMineTopBooks(rank: _visibleRank, onOpen: _openEntry),
       ],
     );

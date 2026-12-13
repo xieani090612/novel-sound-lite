@@ -94,7 +94,6 @@ class MinimalMinePage extends StatelessWidget {
               stats: stats,
               today: today,
             );
-            final heatmapCard = MinimalHeatmapCard(stats: stats, today: today);
             final topBooksCard = rank.isEmpty
                 ? null
                 : MinimalTopBooksCard(
@@ -165,8 +164,6 @@ class MinimalMinePage extends StatelessWidget {
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     overviewCard,
-                                    const SizedBox(height: 12),
-                                    heatmapCard,
                                     if (topBooksCard != null) ...[
                                       const SizedBox(height: 12),
                                       topBooksCard,
@@ -214,8 +211,6 @@ class MinimalMinePage extends StatelessWidget {
                       children: [
                         desktopHeader,
                         overviewCard,
-                        const SizedBox(height: 12),
-                        heatmapCard,
                         if (topBooksCard != null) ...[
                           const SizedBox(height: 12),
                           topBooksCard,
@@ -364,238 +359,6 @@ class _MetricCell extends StatelessWidget {
       ],
     );
   }
-}
-
-class MinimalHeatmapCard extends StatefulWidget {
-  const MinimalHeatmapCard({
-    super.key,
-    required this.stats,
-    required this.today,
-  });
-
-  final ReadingStats stats;
-  final DateTime today;
-
-  @override
-  State<MinimalHeatmapCard> createState() => _MinimalHeatmapCardState();
-}
-
-class _MinimalHeatmapCardState extends State<MinimalHeatmapCard> {
-  DateTime? _picked;
-  static const _gap = 3.0;
-  static const _weekdayLabels = ['一', '', '三', '', '五', '', ''];
-
-  @override
-  void didUpdateWidget(MinimalHeatmapCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final today = DateUtils.dateOnly(widget.today);
-    final picked = _picked;
-    if (picked == null ||
-        DateUtils.isSameDay(today, DateUtils.dateOnly(oldWidget.today))) {
-      return;
-    }
-    if (picked.isBefore(readingHeatmapDates(today).first) ||
-        picked.isAfter(today)) {
-      _picked = null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = HomePalette.of(context);
-    final today = DateUtils.dateOnly(widget.today);
-    final dates = readingHeatmapDates(today);
-    final shown = _picked ?? today;
-    final minutes = widget.stats.minutesOn(shown);
-    final duration = minutes > 0 ? formatReadingDuration(minutes) : '未阅读';
-    final labelStyle = TextStyle(
-      fontSize: 10,
-      height: 1.2,
-      color: palette.muted,
-    );
-    final previous = DateTime(shown.year, shown.month, shown.day - 1);
-    final next = DateTime(shown.year, shown.month, shown.day + 1);
-    final canGoPrevious = !previous.isBefore(dates.first);
-    final canGoNext = !next.isAfter(today);
-
-    return SurfacePanel(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Text(
-                '阅读热力图',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: palette.ink,
-                ),
-              ),
-              const Spacer(),
-              for (final (i, date) in [
-                dates.first,
-                dates[56],
-                dates.last,
-              ].indexed) ...[
-                if (i > 0) const SizedBox(width: 10),
-                Text('${date.month}月', style: labelStyle),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              const weekdayWidth = 14.0;
-              const labelGap = 6.0;
-              const cols = 16;
-              final gridAvail = (constraints.maxWidth - weekdayWidth - labelGap)
-                  .clamp(120.0, double.infinity);
-              final cellSize = ((gridAvail - _gap * (cols - 1)) / cols).clamp(
-                10.0,
-                24.0,
-              );
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: weekdayWidth,
-                    child: Column(
-                      children: [
-                        for (var row = 0; row < 7; row++) ...[
-                          if (row > 0) const SizedBox(height: _gap),
-                          SizedBox(
-                            height: cellSize,
-                            child: Center(
-                              child: Text(
-                                _weekdayLabels[row],
-                                style: labelStyle,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: labelGap),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        for (var row = 0; row < 7; row++) ...[
-                          if (row > 0) const SizedBox(height: _gap),
-                          SizedBox(
-                            height: cellSize,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                for (var col = 0; col < cols; col++)
-                                  _buildCell(
-                                    palette,
-                                    dates,
-                                    col * 7 + row,
-                                    today,
-                                    shown,
-                                    cellSize,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              IconButton(
-                tooltip: '前一天',
-                visualDensity: VisualDensity.compact,
-                onPressed: canGoPrevious
-                    ? () => setState(() => _picked = previous)
-                    : null,
-                icon: Icon(
-                  LucideIcons.chevron_left,
-                  size: 18,
-                  color: canGoPrevious ? palette.muted : palette.line,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  '${_minimalDayLabel(shown, today)} · $duration',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: palette.muted),
-                ),
-              ),
-              IconButton(
-                tooltip: '后一天',
-                visualDensity: VisualDensity.compact,
-                onPressed: canGoNext
-                    ? () => setState(() => _picked = next)
-                    : null,
-                icon: Icon(
-                  LucideIcons.chevron_right,
-                  size: 18,
-                  color: canGoNext ? palette.muted : palette.line,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCell(
-    HomePalette palette,
-    List<DateTime> dates,
-    int index,
-    DateTime today,
-    DateTime shown,
-    double size,
-  ) {
-    final date = dates[index];
-    final future = date.isAfter(today);
-    final level = future ? 0 : readingHeatLevel(widget.stats.minutesOn(date));
-    final heat = palette.eink ? Colors.black : HomePalette.accentOf(context);
-    final color = switch (level) {
-      1 => heat.withValues(alpha: 0.20),
-      2 => heat.withValues(alpha: 0.42),
-      3 => heat.withValues(alpha: 0.68),
-      4 => heat,
-      _ => future || palette.eink ? Colors.transparent : palette.soft,
-    };
-    final selected = !future && date == shown;
-    final outline = palette.eink && level == 0 && !future;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: future ? null : () => setState(() => _picked = date),
-      child: SizedBox.square(
-        dimension: size,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3.5),
-            border: selected
-                ? Border.all(color: palette.ink, width: 1.2)
-                : outline
-                ? Border.all(color: Colors.black, width: 0.6)
-                : null,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-String _minimalDayLabel(DateTime day, DateTime today) {
-  if (day == today) return '今天';
-  if (day == DateTime(today.year, today.month, today.day - 1)) return '昨天';
-  return '${day.month}月${day.day}日';
 }
 
 class MinimalTopBooksCard extends StatelessWidget {

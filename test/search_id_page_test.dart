@@ -20,7 +20,7 @@ void main() {
         _app(
           idLoader: (id) async {
             ids.add(id);
-            return _item(id, '精确漫剧', 'manju');
+            return _item(id, '精确漫画', 'manga');
           },
           keywordLoader:
               (query, {required int tabType, required int offset}) async {
@@ -32,19 +32,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(ids, [_id]);
       expect(keywordCalls, 0);
-      expect(find.text('精确漫剧'), findsOneWidget);
-      for (final label in ['综合', '小说', '短剧', '漫剧', '漫画', '听书']) {
+      expect(find.text('精确漫画'), findsOneWidget);
+      for (final label in ['综合', '小说', '漫画', '听书']) {
         expect(searchSegment(label), findsOneWidget);
       }
       expect(find.text('加载更多'), findsNothing);
       expect(find.text(searchEndOfResults), findsNothing);
-      await tester.tap(searchSegment('短剧'));
+      await tester.tap(searchSegment('小说'));
       await tester.pumpAndSettle();
       expect(searchGridTiles, findsNothing);
       expect(find.text('该分类下没有匹配的作品'), findsOneWidget);
-      await tester.tap(searchSegment('漫剧'));
+      await tester.tap(searchSegment('漫画'));
       await tester.pumpAndSettle();
-      expect(searchVisibleKinds(tester).single, 'manju');
+      expect(searchVisibleKinds(tester).single, 'manga');
       expect(ids, [_id]);
       expect(keywordCalls, 0);
 
@@ -53,7 +53,7 @@ void main() {
       await tester.tap(find.text(_id));
       await tester.pumpAndSettle();
       expect(ids, [_id, _id]);
-      expect(find.text('精确漫剧'), findsOneWidget);
+      expect(find.text('精确漫画'), findsOneWidget);
     },
   );
 
@@ -142,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(searchRetry), findsOneWidget);
     expect(find.text('未找到该 ID 对应的作品'), findsNothing);
-    await tester.tap(searchSegment('漫剧'));
+    await tester.tap(searchSegment('漫画'));
     await tester.pumpAndSettle();
     expect(attempts, 1);
     await tester.tap(find.text(searchRetry));
@@ -176,7 +176,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(searchSegment('漫剧'));
+      await tester.tap(searchSegment('漫画'));
       await tester.pump();
       await tester.tap(searchSegment('漫画'));
       await tester.pump();

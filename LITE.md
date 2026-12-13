@@ -1,4 +1,4 @@
-# 什锦铺 Lite
+# 番茄阅读器lite
 
 精简版分支。与上游 `ch6vip/novel-sound` 保持可合并，裁剪通过开关 + 删除短剧代码两层完成。
 
@@ -27,8 +27,8 @@ v7a（armeabi-v7a）与 arm64-v8a 的预编译核心都在 `prebuilt/core/`，`a
 | 开关 | 精简版 | 说明 |
 | --- | --- | --- |
 | `Lite.dramaEnabled` | 恒 false | 短剧代码已删除 |
-| `Lite.comicEnabled` | false | 漫画（manga）隐藏 |
-| `Lite.aiEnabled` | false | AI 阅读优化入口隐藏 |
+| `Lite.comicEnabled` | false | 漫画已删除 |
+| `Lite.aiEnabled` | false | AI 阅读优化已删除 |
 | `Lite.pluginsEnabled` | false | 书源插件入口隐藏 |
 | `Lite.syncEnabled` | false | 多端同步入口隐藏 |
 | `Lite.themePackagesEnabled` | false | 主题包入口隐藏（未接入） |

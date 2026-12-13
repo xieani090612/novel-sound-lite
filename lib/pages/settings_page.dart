@@ -44,7 +44,6 @@ import 'system_tts_settings_page.dart';
 import 'text_replacement_page.dart';
 import 'theme_page.dart';
 import 'reader_preferences_page.dart';
-import 'ai_reading/settings/ai_settings_page.dart';
 
 /// Application settings share one category inventory across both layouts.
 class SettingsPage extends StatefulWidget {
@@ -135,7 +134,7 @@ class _SettingsPageState extends State<SettingsPage> {
       SettingsCategory(
         icon: SettingsCategoryIcons.reading,
         title: '阅读设置',
-        subtitle: '阅读入口、正文替换、AI 阅读优化',
+        subtitle: '阅读入口、正文替换',
         items: [
           SettingsItem(
             icon: LucideIcons.book_open_check,
@@ -157,32 +156,23 @@ class _SettingsPageState extends State<SettingsPage> {
               MaterialPageRoute(builder: (_) => const TextReplacementPage()),
             ),
           ),
-          if (Lite.aiEnabled)
-            SettingsItem(
-              icon: LucideIcons.sparkles,
-              title: 'AI 阅读优化',
-              subtitle: '校对、反馈保护、预校对与预算',
-              onTap: (context, _) => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AiSettingsPage()),
-              ),
-            ),
         ],
       ),
       SettingsCategory(
         icon: SettingsCategoryIcons.listening,
         title: '听书设置',
-        subtitle: supportsSystemTts ? '默认音色、默认倍速、后台播放与系统朗读' : '默认音色、默认倍速与后台播放',
+        subtitle: '默认音色、默认倍速与后台播放',
         items: [
           _defaultVoiceItem(),
           _defaultRateItem(),
           _backgroundAudioItem(),
           if (!isMediaDesktop) _audioRateEngineItem(),
+          if (supportsSystemTts) _localTtsItem(),
           if (supportsSystemTts)
             SettingsItem(
               icon: CupertinoIcons.mic,
-              title: '系统朗读',
-              subtitle: '选择 TTS 引擎与语速，支持本地书',
+              title: '系统朗读引擎',
+              subtitle: '选择 TTS 引擎与语速，需先开启本地朗读',
               onTap: (context, _) => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -683,6 +673,24 @@ class _SettingsPageState extends State<SettingsPage> {
   );
 
   // ── 听书 ──────────────────────────────────────────────────────────────
+
+  /// 本地朗读总开关。精简版默认关闭：系统 TTS 依赖手机已装的语音引擎，
+  /// 开启后才会走「下载语音包 → 系统朗读」这条链路。
+  SettingsItem _localTtsItem() => SettingsItem(
+    icon: CupertinoIcons.mic,
+    title: '本地朗读',
+    subtitle: '使用系统 TTS 朗读正文，需先下载语音引擎',
+    rowBuilder: (context) => ValueListenableBuilder<bool>(
+      valueListenable: AudioPreferences.instance.localTtsEnabled,
+      builder: (context, value, _) => SettingsToggleRow(
+        icon: CupertinoIcons.mic,
+        title: '本地朗读',
+        description: '使用系统 TTS 朗读正文，需先下载语音引擎',
+        value: value,
+        onChanged: AudioPreferences.instance.setLocalTtsEnabled,
+      ),
+    ),
+  );
 
   SettingsItem _backgroundAudioItem() => SettingsItem(
     icon: CupertinoIcons.headphones,

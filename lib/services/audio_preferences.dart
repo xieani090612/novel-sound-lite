@@ -25,6 +25,13 @@ class AudioPreferences {
   /// 听书入口的默认引擎（[ListenEngine]）。
   static const _listenEngineKey = 'audio_listen_engine';
 
+  /// 本地朗读（系统 TTS）总开关。
+  ///
+  /// 精简版默认关闭：系统 TTS 依赖手机已装的语音引擎，首次使用往往要
+  /// 跳到应用商店下载语音包。默认关闭可以让「没装引擎」的设备不必先
+  /// 走一遍失败路径，也避免把系统朗读当作默认起播链路。
+  static const _localTtsKey = 'audio_local_tts_enabled';
+
   static const _defaultVoiceKey = 'audio_default_listening_voice';
   final defaultVoice = ValueNotifier(DefaultListeningVoice.automatic);
   static const defaultRateKey = 'audio_default_listening_rate';
@@ -81,6 +88,9 @@ class AudioPreferences {
     ListenEngine.smart,
   );
 
+  /// 本地朗读开关。关闭时不展示、也不启用系统 TTS 链路。
+  final ValueNotifier<bool> localTtsEnabled = ValueNotifier<bool>(false);
+
   /// 听书倍速的变速实现（issue #129 / #170）。
   ///
   /// 默认 [AudioRateEngine.builtIn]（Media3 内建 Sonic），也就是 1.0.121
@@ -126,8 +136,12 @@ class AudioPreferences {
       rateEngine.value = AudioRateEngine.fromName(sp.getString(_rateEngineKey));
       rateLocked = sp.getBool(_rateLockedKey) ?? false;
       sleepAtChapterEnd = sp.getBool(_sleepAtChapterEndKey) ?? false;
+      localTtsEnabled.value = sp.getBool(_localTtsKey) ?? false;
       final savedEngine = sp.getString(_listenEngineKey);
-      listenEngine.value = supportsSystemTts && savedEngine == 'system'
+      listenEngine.value =
+          supportsSystemTts &&
+              localTtsEnabled.value &&
+              savedEngine == 'system'
           ? ListenEngine.system
           : ListenEngine.smart;
       if (!supportsSystemTts && savedEngine == 'system') {
@@ -225,6 +239,22 @@ class AudioPreferences {
     try {
       final sp = await SharedPreferences.getInstance();
       await sp.setBool(_backgroundPlaybackKey, value);
+    } catch (_) {
+      // 忽略持久化失败
+    }
+  }
+
+  /// 开关本地朗读。关闭时同时把默认引擎退回智能朗读，避免留下一条
+  /// 指向已停用链路的偏好。
+  Future<void> setLocalTtsEnabled(bool value) async {
+    localTtsEnabled.value = value;
+    if (!value && listenEngine.value == ListenEngine.system) {
+      listenEngine.value = ListenEngine.smart;
+    }
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setBool(_localTtsKey, value);
+      if (!value) await sp.setString(_listenEngineKey, ListenEngine.smart.name);
     } catch (_) {
       // 忽略持久化失败
     }

@@ -21,7 +21,6 @@ import '../services/library_backup_service.dart';
 import '../services/linux_platform.dart';
 import '../services/pending_local_marks_store.dart';
 import '../services/shelf_group_store.dart';
-import '../services/shelf_store.dart';
 import '../widgets/app_ui/app_ui_scope.dart';
 import '../widgets/data_transfer_widgets.dart';
 import '../widgets/home/home_design.dart';
@@ -29,7 +28,6 @@ import '../widgets/settings/settings_adaptive.dart';
 import '../widgets/settings/settings_archive_page.dart';
 import '../widgets/settings/settings_scroll_anchor.dart';
 import '../widgets/wenku/wenku_ui.dart';
-import 'ai_reading/settings/ai_settings_widgets.dart';
 import 'fanqie_history_import_page.dart';
 import 'local_marks_rebind_page.dart';
 import 'multi_device_sync_page.dart';
@@ -184,60 +182,10 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
       setState(() {
         _message = saved
             ? '备份文件已保存：${_counts(backup)}。\n'
-                  'AI 反馈、保护、提示词和用量已一并导出，API Key 不在文件中。\n'
                   '将这个文件传到新设备，在本页选择导入即可。'
-                  '${_service.lastAiExportNote == null ? '' : '\n${_service.lastAiExportNote}'}'
                   '${_service.lastReadingMarksExportNote == null ? '' : '\n${_service.lastReadingMarksExportNote}'}'
                   '${backup.excludedLocalRecords > 0 ? '\n已排除 ${backup.excludedLocalRecords} 条本地书籍相关记录。' : ''}'
                   '${groupsReady ? '' : '\n本次备份不含书架分组。'}'
-            : '已取消导出';
-      });
-    });
-  }
-
-  Future<void> _exportBook() async {
-    final Set<String> ids;
-    try {
-      ids = await _service.aiBookIds();
-    } catch (error) {
-      if (mounted) aiShowSnack(context, 'AI 资产读取失败：$error');
-      return;
-    }
-    if (!mounted) return;
-    if (ids.isEmpty) {
-      aiShowSnack(context, '本机还没有可导出的 AI 资产');
-      return;
-    }
-    final sorted = ids.toList()..sort();
-    final titles = {
-      for (final record in ShelfStore.instance.records())
-        if (record.item.kind == 'book')
-          record.item.seriesId ?? record.item.id: record.item.title,
-    };
-    final selected = await showAiChoiceDialog(
-      context,
-      title: '按书导出 AI 资产',
-      message: '每本书一个备份文件；文件仍包含书架和进度，导入时按顺序恢复即可。',
-      options: [
-        for (final id in sorted)
-          (
-            key: id,
-            label: titles[id]?.trim().isNotEmpty == true
-                ? '${titles[id]}（$id）'
-                : '未在书架中的书籍（$id）',
-            selected: false,
-          ),
-      ],
-    );
-    if (selected == null || !mounted) return;
-    await _run('正在按书导出…', () async {
-      final backup = await _service.capture(aiBookId: selected);
-      if (!mounted) return;
-      final saved = await _service.export(backup);
-      if (!mounted) return;
-      setState(() {
-        _message = saved
-            ? '已按书导出：$selected。${_service.lastAiExportNote == null ? '' : '\n${_service.lastAiExportNote}'}'
             : '已取消导出';
       });
     });
@@ -343,15 +291,6 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
             subtitle: '保存收藏、进度、书签、划线和已看剧集',
             enabled: enabled,
             onPressed: _export,
-          ),
-          SettingsActionRow(
-            key: const ValueKey('backup-export-ai'),
-            icon: CupertinoIcons.doc_on_doc,
-            classicIcon: LucideIcons.files,
-            title: '按书导出 AI 资产',
-            subtitle: '单个备份仍超 16 MB 时使用；每本书一个文件',
-            enabled: enabled,
-            onPressed: _exportBook,
           ),
           SettingsActionRow(
             key: const ValueKey('backup-import'),

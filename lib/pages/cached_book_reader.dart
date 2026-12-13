@@ -12,7 +12,6 @@ import '../services/media_history_store.dart';
 import '../services/reader_chapter_order.dart';
 import '../services/reader_history.dart';
 import '../services/shuqi_reader_source.dart';
-import 'comic_reader_page.dart';
 import 'reader_page.dart';
 
 /// 最近读过且本地还留着目录时直接续读，不等待详情页或网络探测。
@@ -31,18 +30,14 @@ Future<bool> openRecentBook(
   // Shelf/history items carry the upstream ID and source. Only the local
   // cache/history lookup uses the source-scoped reader ID.
   if (item.id.startsWith('shuqi:')) return false;
-  if ((kind != 'book' && kind != 'manga') || item.id.isEmpty) return false;
+  // 精简版已删除漫画：只有小说走缓存直读。
+  if (kind != 'book' || item.id.isEmpty) return false;
   final isShuqi = isShuqiItem(item);
   if (isShuqi && kind != 'book') return false;
   final readerId = isShuqi ? shuqiReaderId(item.id) : item.id;
-  final isManga = kind == 'manga';
   final store = cache ?? ChapterCacheStore.instance;
   final baseStore = readerStore ?? LibraryStore.instance;
-  // 漫画进度写在独立作用域里（见 ComicReaderPage 的 scopedHistoryStore），
-  // 用未分作用域的 store 读不到，会误判成「没读过」。
-  final historyStore = isManga
-      ? scopedHistoryStore(baseStore, 'manga')
-      : baseStore;
+  final historyStore = baseStore;
   CachedBook? book;
   int? index;
   try {
@@ -50,32 +45,25 @@ Future<bool> openRecentBook(
     if (saved == null || (saved['kind'] != null && saved['kind'] != kind)) {
       return false;
     }
-    // 漫画没有正文缓存，只能看目录是否存过；小说要求正文还在（下面再判）。
-    book = isManga
-        ? await store.savedCatalogue(readerId)
-        : await store.cachedBook(readerId);
+    book = await store.cachedBook(readerId);
     if (book == null) return false;
     final normalizedSaved = {
       ...saved,
       if (saved['chapterId'] != null)
         'chapterId': saved['chapterId'].toString(),
     };
-    if (!isManga &&
-        ReaderChapterOrder.instance.needsOrderForResume(normalizedSaved)) {
+    if (ReaderChapterOrder.instance.needsOrderForResume(normalizedSaved)) {
       await ReaderChapterOrder.instance.load();
     }
-    index = isManga
-        ? resumeEpisodeIndex(normalizedSaved, book.chapters)
-        : ReaderChapterOrder.instance.resolveResumeSourceIndex(
-            readerId,
-            book.chapters,
-            normalizedSaved,
-          );
+    index = ReaderChapterOrder.instance.resolveResumeSourceIndex(
+      readerId,
+      book.chapters,
+      normalizedSaved,
+    );
     if (index == null) return false;
-    if (!isManga &&
-        !(await store.cachedChapterIds(
-          readerId,
-        )).contains(book.chapters[index].itemId)) {
+    if (!(await store.cachedChapterIds(
+      readerId,
+    )).contains(book.chapters[index].itemId)) {
       return false;
     }
   } catch (_) {
@@ -90,19 +78,7 @@ Future<bool> openRecentBook(
   await Navigator.push<void>(
     context,
     MaterialPageRoute(
-      builder: (_) => isManga
-          ? ComicReaderPage(
-              bookId: item.id,
-              title: title,
-              cover: cover,
-              chapters: cachedBook.chapters,
-              startIndex: startIndex,
-              // 阅读器自己会写默认缓存，注入的缓存供测试与调用方覆盖。
-              readerStore: baseStore,
-              cache: cache,
-              shelfItem: item,
-            )
-          : _RecentBookReader(
+      builder: (_) => _RecentBookReader(
               book: CachedBook(
                 id: readerId,
                 title: title,
