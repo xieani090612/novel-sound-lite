@@ -50,6 +50,7 @@ class Lite {
 
   /// 精简版不展示的文案入口（顶栏分类 / 榜单 / 频道名）。
   static const Set<String> _hiddenLabels = <String>{
+    '漫画',
     '短剧',
     '漫剧',
     '视频',
